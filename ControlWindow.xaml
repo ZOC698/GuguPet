@@ -221,6 +221,71 @@
             <Border Grid.Row="1" Background="{StaticResource Cream}" CornerRadius="21,21,24,24" Margin="7,0,7,7">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="16,16,11,14">
                     <StackPanel>
+                        <Border Style="{StaticResource SectionCard}" Background="#FFF8EC" BorderBrush="#F2C87D">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,9">
+                                    <TextBlock Text="🐧  3D 豆豆眼咕嘎 · 光标模式" Style="{StaticResource SectionTitle}" Margin="0" />
+                                    <CheckBox x:Name="BeanModeCheck" Content="启用 3D 豆豆眼" IsChecked="True"
+                                              FontWeight="SemiBold" DockPanel.Dock="Right"
+                                              Checked="BeanModeCheck_OnChanged" Unchecked="BeanModeCheck_OnChanged" />
+                                </DockPanel>
+                                <TextBlock Text="纯 C# 参数化 3D 企鹅内核：点击穿透跟随鼠标、左右中键拍爪、拖动抱饼干、滚轮前滚翻、摸头呼噜飘爱心、轻晃转圈/狂晃晕倒、按音量键叫 GUGA!。"
+                                           Style="{StaticResource Hint}" Margin="0,0,0,10" />
+                                <Grid Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="78" />
+                                        <ColumnDefinition />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="配色皮肤" VerticalAlignment="Center" />
+                                    <ComboBox x:Name="BeanSkinCombo" Grid.Column="1" SelectionChanged="BeanOption_OnChanged" />
+                                </Grid>
+                                <Grid Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="78" />
+                                        <ColumnDefinition />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="模型大小" VerticalAlignment="Center" />
+                                    <ComboBox x:Name="BeanSizeCombo" Grid.Column="1" SelectionChanged="BeanOption_OnChanged" />
+                                </Grid>
+                                <Grid Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="78" />
+                                        <ColumnDefinition />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="逗宠指针" VerticalAlignment="Center" />
+                                    <ComboBox x:Name="BeanCursorToyCombo" Grid.Column="1" SelectionChanged="BeanOption_OnChanged" />
+                                </Grid>
+                                <Grid Margin="0,2,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="78" />
+                                        <ColumnDefinition />
+                                        <ColumnDefinition Width="52" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="互动音量" VerticalAlignment="Center" />
+                                    <Slider x:Name="BeanVolumeSlider" Grid.Column="1" Minimum="0" Maximum="100" Value="35" TickFrequency="5"
+                                            ValueChanged="BeanVolumeSlider_OnValueChanged" />
+                                    <TextBlock x:Name="BeanVolumeValue" Grid.Column="2" Text="35%" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                </Grid>
+                                <WrapPanel Margin="0,0,0,10">
+                                    <CheckBox x:Name="BeanCookieDragCheck" Content="拖动鼠标时抱饼干" IsChecked="True" Margin="0,0,18,6"
+                                              Checked="BeanOption_OnChanged" Unchecked="BeanOption_OnChanged" />
+                                    <CheckBox x:Name="BeanHideCaptureCheck" Content="截图/录屏时自动隐身" Margin="0,0,0,6"
+                                              Checked="BeanOption_OnChanged" Unchecked="BeanOption_OnChanged" />
+                                </WrapPanel>
+                                <WrapPanel>
+                                    <Button Content="双爪拍拍" Tag="swatBoth" Click="BeanDemo_OnClick" Padding="10,5" Margin="0,0,6,6" />
+                                    <Button Content="前滚翻" Tag="roll" Click="BeanDemo_OnClick" Padding="10,5" Margin="0,0,6,6" />
+                                    <Button Content="GUGA!叫" Tag="call" Click="BeanDemo_OnClick" Padding="10,5" Margin="0,0,6,6" Style="{StaticResource PrimaryButton}" />
+                                    <Button Content="摸头开心" Tag="pet" Click="BeanDemo_OnClick" Padding="10,5" Margin="0,0,6,6" />
+                                    <Button Content="开心转圈" Tag="purrSpin" Click="BeanDemo_OnClick" Padding="10,5" Margin="0,0,6,6" />
+                                    <Button Content="转晕跌倒" Tag="dizzyFall" Click="BeanDemo_OnClick" Padding="10,5" Margin="0,0,6,6" />
+                                    <Button Content="打盹睡觉" Tag="sleep" Click="BeanDemo_OnClick" Padding="10,5" Margin="0,0,6,6" />
+                                </WrapPanel>
+                                <TextBlock Text="提示：3D 模式下随时按 Alt + P（或 Alt + 鼠标中键 / 双击托盘图标）呼出或隐藏控制台；取消勾选可一键切回经典 2D 桌宠。"
+                                           Style="{StaticResource Hint}" Margin="0,4,0,0" />
+                            </StackPanel>
+                        </Border>
+
                         <Border Style="{StaticResource SectionCard}">
                             <StackPanel>
                                 <DockPanel>

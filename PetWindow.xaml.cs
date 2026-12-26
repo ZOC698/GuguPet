@@ -90,6 +90,7 @@ public partial class PetWindow : Window
     public event EventHandler? OpenControlsRequested;
     public event EventHandler? NewCodexTaskRequested;
     public event EventHandler? OpenDshRequested;
+    public event EventHandler? OpenAntigravityRequested;
     public event Action<IReadOnlyList<string>>? FilesDropped;
     public event EventHandler? SettingsChanged;
     public PetWindow()
@@ -815,6 +816,9 @@ public partial class PetWindow : Window
 
     private void OpenDsh_OnClick(object sender, RoutedEventArgs e) =>
         OpenDshRequested?.Invoke(this, EventArgs.Empty);
+
+    private void OpenAntigravity_OnClick(object sender, RoutedEventArgs e) =>
+        OpenAntigravityRequested?.Invoke(this, EventArgs.Empty);
 
     private void FeedCookie_OnClick(object sender, RoutedEventArgs e) =>
         PlayTransient("cookie", autoClear: true);

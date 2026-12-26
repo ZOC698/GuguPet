@@ -22,6 +22,8 @@ The current release is not yet Authenticode-signed. Windows SmartScreen may disp
 
 ## Built-in behavior
 
+- **3D Parametric Bean-Eyed Gugu Cursor Mode**: built-in pure-C# real-time 3D soft-rasterized penguin companion (teardrop hood, triangular beak, 3D flicked hair tufts, asymmetric cyan-and-white hairpin, metallic collar with diagonal clasp and O-ring, 3-toed feet, and sticker outline) with 4 skins (Classic, Moonlight, Sakura, Glacier) and 3 sizes
+- Click-through and per-monitor DPI aware cursor pursuit with left/right/middle-click flipper swats, 3D cookie dragging, wheel forward rolls, gentle head petting with hearts, gentle-shake spin / hard-shake dizzy fall, volume-key `GUGA!` bubble, idle sleep `Zzz`, synthesized sound effects, optional in-memory cursor toys (Cookie / Laser / Fish), hide-from-capture mode, and `Alt + P` (`Alt + Middle-Click`) panel toggle; switch back to the classic 2D sprite pet in one click
 - Idle animations
 - Hover-triggered jump
 - While dragged with the left mouse button, Gugu is lifted by the penguin hood and leans with the movement; every drag randomly uses either the normal face or a `><` squeezed-eye pose with both flipper sleeves waving, while autonomous roaming keeps the original walking animation
@@ -55,7 +57,7 @@ The current release is not yet Authenticode-signed. Windows SmartScreen may disp
 - Optional screen-edge routine: walk to an edge, peek, choose side/prone/back sleep with equal probability, then climb back into the work area
 - Dropping a file onto Gugu copies local file-handoff data and opens Codex; a bubble prompts the user to paste it into the input box
 - Status bubbles provide input-needed and failure-handling buttons, completion summaries, priority ordering for up to eight tasks, and left/right navigation
-- Gugu's context menu keeps the common “New Codex task,” “Open DSH,” “Feed cookie,” and “Open control panel” actions
+- Gugu's context menu includes “New Codex task,” “Open DSH,” “Open Antigravity,” “Feed cookie,” and “Open control panel.” Open Antigravity restores an existing window or launches the app if it is not running
 
 ## State bridge
 

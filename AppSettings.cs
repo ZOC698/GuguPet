@@ -28,4 +28,11 @@ public sealed class AppSettings
     public bool StartupAnimationEnabled { get; set; } = true;
     public bool ShowControlPanelOnLaunch { get; set; }
     public string Language { get; set; } = "auto";
+    public bool BeanCursorModeEnabled { get; set; } = true;
+    public int BeanSkin { get; set; }
+    public int BeanSize { get; set; } = 1;
+    public int BeanSoundVolume { get; set; } = 35;
+    public bool BeanCookieDragEnabled { get; set; } = true;
+    public bool BeanHideFromCapture { get; set; }
+    public int BeanCursorToy { get; set; }
 }

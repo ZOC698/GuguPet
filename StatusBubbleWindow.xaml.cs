@@ -183,12 +183,23 @@ public partial class StatusBubbleWindow : Window
         _hideTimer.Start();
     }
 
+    public void RefreshPosition() => FollowPet();
+
     private void FollowPet()
     {
         if (!IsVisible && !IsLoaded) return;
         if (_peers is not null)
         {
             ArrangePeers();
+            return;
+        }
+        if (!_pet.IsVisible)
+        {
+            var work = SystemParameters.WorkArea;
+            var w = ActualWidth > 0 ? ActualWidth : Width;
+            var h = ActualHeight > 0 ? ActualHeight : 140;
+            Left = Math.Max(work.Left, work.Right - w - 18);
+            Top = Math.Max(work.Top, work.Bottom - h - 18);
             return;
         }
         var area = _pet.CurrentDisplayWorkArea;
@@ -210,6 +221,20 @@ public partial class StatusBubbleWindow : Window
 
     private void ArrangePeers()
     {
+        if (!_pet.IsVisible)
+        {
+            var work = SystemParameters.WorkArea;
+            double cursorY = work.Bottom - 18;
+            foreach (var bubble in _peers!.Where(peer => peer.IsVisible))
+            {
+                var width = bubble.ActualWidth > 0 ? bubble.ActualWidth : bubble.Width;
+                var height = bubble.ActualHeight > 0 ? bubble.ActualHeight : 160;
+                bubble.Left = Math.Max(work.Left, work.Right - width - 18);
+                bubble.Top = Math.Clamp(cursorY - height, work.Top, Math.Max(work.Top, work.Bottom - height));
+                cursorY = bubble.Top - 10;
+            }
+            return;
+        }
         var area = _pet.CurrentDisplayWorkArea;
         var pet = new Rect(_pet.Left, _pet.Top, _pet.ActualWidth, _pet.ActualHeight);
         var placed = new List<Rect>();

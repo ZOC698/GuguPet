@@ -24,12 +24,22 @@ public partial class ControlWindow : Window
     public event EventHandler? PreviewStartupRequested;
     public event EventHandler<bool>? MusicSyncChanged;
     public event EventHandler<bool>? AntigravitySyncChanged;
+    public event EventHandler<bool>? BeanCursorModeChanged;
+    public event EventHandler? BeanSettingsChanged;
+    public event EventHandler<string>? BeanDemoActionRequested;
     public bool CodexSyncEnabled => CodexSyncCheck.IsChecked == true;
     public bool AntigravitySyncEnabled => AntigravitySyncCheck.IsChecked == true;
     public bool StartupAnimationEnabled => StartupAnimationCheck.IsChecked == true;
     public bool ShowControlPanelOnLaunch => ShowControlOnLaunchCheck.IsChecked == true;
     public bool AutoUpdateEnabled => AutoUpdateCheck.IsChecked == true;
     public bool MusicSyncEnabled => MusicSyncCheck.IsChecked == true;
+    public bool BeanCursorModeEnabled => BeanModeCheck.IsChecked == true;
+    public int BeanSkin => Math.Max(0, BeanSkinCombo.SelectedIndex);
+    public int BeanSize => Math.Max(0, BeanSizeCombo.SelectedIndex);
+    public int BeanCursorToy => Math.Max(0, BeanCursorToyCombo.SelectedIndex);
+    public int BeanSoundVolume => (int)Math.Round(BeanVolumeSlider.Value);
+    public bool BeanCookieDragEnabled => BeanCookieDragCheck.IsChecked == true;
+    public bool BeanHideFromCapture => BeanHideCaptureCheck.IsChecked == true;
     public string SelectedLanguage => LanguageCombo.SelectedValue as string ?? "auto";
 
     public ControlWindow(
@@ -89,6 +99,17 @@ public partial class ControlWindow : Window
             : LocalizationService.T("自动更新已关闭");
         StartupAnimationCheck.IsChecked = settings.StartupAnimationEnabled;
         ShowControlOnLaunchCheck.IsChecked = settings.ShowControlPanelOnLaunch;
+        BeanSkinCombo.ItemsSource = GuguPet.CursorPet.BeanGuguModel.SkinNames.Select(LocalizationService.T).ToArray();
+        BeanSkinCombo.SelectedIndex = Math.Clamp(settings.BeanSkin, 0, GuguPet.CursorPet.BeanGuguModel.SkinCount - 1);
+        BeanSizeCombo.ItemsSource = new[] { "小巧 (75%)", "标准 (100%)", "放大 (140%)" }.Select(LocalizationService.T).ToArray();
+        BeanSizeCombo.SelectedIndex = Math.Clamp(settings.BeanSize, 0, 2);
+        BeanCursorToyCombo.ItemsSource = GuguPet.CursorPet.GuguCursorToys.ToyNames.Select(LocalizationService.T).ToArray();
+        BeanCursorToyCombo.SelectedIndex = Math.Clamp(settings.BeanCursorToy, 0, GuguPet.CursorPet.GuguCursorToys.Count - 1);
+        BeanVolumeSlider.Value = Math.Clamp(settings.BeanSoundVolume, 0, 100);
+        BeanVolumeValue.Text = $"{(int)Math.Round(BeanVolumeSlider.Value)}%";
+        BeanCookieDragCheck.IsChecked = settings.BeanCookieDragEnabled;
+        BeanHideCaptureCheck.IsChecked = settings.BeanHideFromCapture;
+        BeanModeCheck.IsChecked = settings.BeanCursorModeEnabled;
         _loading = false;
         UpdateMusicState(MusicPlaybackState.Unavailable());
         Closing += (_, e) =>
@@ -100,6 +121,42 @@ public partial class ControlWindow : Window
     }
 
     public void SetAutoRoam(bool enabled) => AutoRoamCheck.IsChecked = enabled;
+
+    public void SetBeanCursorMode(bool enabled)
+    {
+        _loading = true;
+        BeanModeCheck.IsChecked = enabled;
+        _loading = false;
+    }
+
+    private void BeanModeCheck_OnChanged(object sender, RoutedEventArgs e)
+    {
+        if (IsInitialized && !_loading)
+            BeanCursorModeChanged?.Invoke(this, BeanModeCheck.IsChecked == true);
+        NotifySettingsChanged();
+    }
+
+    private void BeanOption_OnChanged(object sender, RoutedEventArgs e)
+    {
+        if (IsInitialized && !_loading)
+            BeanSettingsChanged?.Invoke(this, EventArgs.Empty);
+        NotifySettingsChanged();
+    }
+
+    private void BeanVolumeSlider_OnValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (!IsInitialized) return;
+        BeanVolumeValue.Text = $"{(int)Math.Round(e.NewValue)}%";
+        if (!_loading)
+            BeanSettingsChanged?.Invoke(this, EventArgs.Empty);
+        NotifySettingsChanged();
+    }
+
+    private void BeanDemo_OnClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is System.Windows.Controls.Button { Tag: string action })
+            BeanDemoActionRequested?.Invoke(this, action);
+    }
 
     public void SetStartup(bool enabled)
     {

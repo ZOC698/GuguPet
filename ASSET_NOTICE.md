@@ -18,3 +18,14 @@ endorsement by OpenAI, Codex, Bilibili, or any original character creator.
 
 If you are a rights holder and believe material has been included incorrectly,
 please open a repository issue so it can be reviewed promptly.
+
+## Third-party inspiration and license notice
+
+The 3D parametric bean-eyed cursor companion mode under `CursorPet/` (including
+the analytical ellipsoid soft-rasterizer pattern, RawInput background wheel
+handling, `UpdateLayeredWindow` click-through overlay, and safe in-memory
+cursor-toy restoration) was inspired by the MIT-licensed
+[PawCursor](https://github.com/miniongk/PawCursor) project. All Gugu 3D
+parametric geometry, facial expressions, skins, and synthesized audio clips in
+`CursorPet/` were authored specifically for GuguPet and are distributed under
+the MIT License.

@@ -16,6 +16,7 @@
         <ContextMenu>
             <MenuItem Header="新建 Codex 任务" Click="NewCodexTask_OnClick" />
             <MenuItem Header="打开 DSH" Click="OpenDsh_OnClick" />
+            <MenuItem Header="打开 Antigravity" Click="OpenAntigravity_OnClick" />
             <Separator />
             <MenuItem Header="投喂饼干" Click="FeedCookie_OnClick" />
             <Separator />
