@@ -1,0 +1,608 @@
+(() => {
+  "use strict";
+
+  const REPO = "ZOC698/GuguPet";
+  const RELEASES_API = `https://api.github.com/repos/${REPO}/releases?per_page=8`;
+
+  const FALLBACK = {
+    stableTag: "v0.15.0",
+    betaTag: "v0.16.0-beta.1",
+    urls: {
+      winStable: "https://github.com/ZOC698/GuguPet/releases/download/v0.15.0/GuguPet-Windows-x64-v0.15.0.zip",
+      winReleasePage: "https://github.com/ZOC698/GuguPet/releases/tag/v0.15.0",
+      macArm: "https://github.com/ZOC698/GuguPet/releases/download/v0.16.0-beta.1/GuguPet-macOS-arm64-v0.16.0-beta.1.dmg",
+      macX64: "https://github.com/ZOC698/GuguPet/releases/download/v0.16.0-beta.1/GuguPet-macOS-x64-v0.16.0-beta.1.dmg",
+      linuxAppImage: "https://github.com/ZOC698/GuguPet/releases/download/v0.16.0-beta.1/GuguPet-Linux-x64-v0.16.0-beta.1.AppImage",
+      linuxTar: "https://github.com/ZOC698/GuguPet/releases/download/v0.16.0-beta.1/GuguPet-Linux-x64-v0.16.0-beta.1.tar.gz"
+    }
+  };
+
+  const I18N = {
+    zh: {
+      htmlLang: "zh-CN",
+      title: "GuguPet — 免费开源 3D & 2D 桌面陪伴小企鹅（Windows / macOS / Linux）",
+      skip_link: "跳转到主要内容",
+      nav_forms: "形态",
+      nav_voices: "语音",
+      nav_features: "功能",
+      nav_download: "三端下载",
+      hero_title: "住在你桌面上的 3D 咕嘎小企鹅",
+      hero_sub: "免费开源的桌面陪伴搭子：3D 精致粘土、3D 豆豆眼与经典 2D 精灵一键切换；支持自主漫步与点击穿透追光标双模式、Codex / DSH / Antigravity AI 任务同步、专注番茄钟与 39 条原创咕嘎语音。",
+      hero_watch: "观看 32 秒片花",
+      hero_all_os: "全部三端安装包：",
+      trust_free: "100% 免费开源（MIT）",
+      trust_local: "纯本地运行 · 零账号零遥测",
+      trust_light: "零外挂自包含 · 无需额外装运行时",
+      stage_tip: "点我摸摸头 · 听听咕嘎叫",
+      form_clay_short: "3D 粘土咕嘎",
+      form_bean_short: "3D 豆豆眼",
+      form_2d_short: "经典 2D",
+      promo_eyebrow: "32 SECONDS · REAL RENDER",
+      promo_title: "轻量、顺滑，住在每个应用之上",
+      promo_desc: "不靠臃肿的 Electron，由纯 C# 实时 3D 软光栅 + SkiaSharp 驱动，60fps 低占用陪伴你写代码、刷网页与专注计时。",
+      stat_forms: "款可切换形态",
+      stat_modes: "种桌面陪伴模式",
+      stat_voices: "条原创咕嘎语音",
+      stat_os: "大桌面操作系统",
+      forms_eyebrow: "THREE FORMS · ONE CLICK",
+      forms_title: "三款形态，随时切换",
+      card_clay_title: "3D 精致粘土咕嘎",
+      card_clay_desc: "高还原低模 PBR 质感，内置动态像素级面部表情重绘与 4 套主题配色，360° 流畅转向。",
+      card_bean_title: "3D 参数化豆豆眼",
+      card_bean_desc: "纯数学椭圆体实时光栅塑造：水滴企鹅兜帽、蓝白发卡、金属项圈斜扣与白色贴纸描边。",
+      card_2d_title: "经典 2D 精灵咕嘎",
+      card_2d_desc: "完整保留 16 方向鼠标注视、3 种睡姿、弹吉他、敲架子鼓与手绘质感动作循环。",
+      expr_title: "实时动态表情、季节配饰与 3D 趣味特效",
+      expr_laugh: "开心大笑 · 冬日围巾",
+      expr_squeeze: "挤眼 >< · 圣诞帽",
+      expr_pout: "鼓嘴生气 · 冰霜配色",
+      expr_whimper: "委屈泪眼 · 月光配色",
+      expr_starry: "星星眼 · 烟花与番茄钟",
+      expr_sleep: "打盹梦境 · 夏日冰饮",
+      voice_eyebrow: "OPT-IN HYBRID SOUND ENGINE",
+      voice_title: "点一点，试听 39 条原创咕嘎纯语音",
+      voice_desc: "默认保留轻柔纯代码合成音效；开启可选语音包后，任务完成、滚轮前滚翻、番茄钟结束、狂晃晕倒与睡觉打呼 5 大事件切换为 39 条不重复洗牌语音，点击与拖拽仍保留清脆触感音效且绝不打断语音。",
+      snd_complete: "任务完成庆祝",
+      snd_roll: "滚轮前滚翻",
+      snd_pomo: "番茄钟专注结束",
+      snd_dizzy: "狂晃晕倒转圈",
+      snd_snore: "打盹小呼噜",
+      feat_eyebrow: "BUILT FOR FOCUS & FUN",
+      feat_title: "双模式互动，工作与摸鱼都在线",
+      bento_1_t: "自主漫步 ↔ 持续追光标",
+      bento_1_d: "默认自主桌面漫步，支持摸头、护肚、抛接饼干与惯性拖拽；一键切换点击穿透追光标模式，且追光标时自动隐藏右下角 AI 气泡不挡视线。",
+      bento_2_t: "活跃窗口边缘趴伏与探头",
+      bento_2_d: "自动追踪前台活跃窗口顶边，咕嘎会散步爬上你的浏览器或编辑器顶栏趴下、探头张望，拖动窗口时也会稳稳紧随。",
+      bento_3_t: "AI 编码助手实时联动",
+      bento_3_d: "纯本地只读监听 Codex、DSH 与 Antigravity 任务状态，运行中星星眼思考、等输入举牌、完成后放烟花，绝不读取推理隐私。",
+      bento_4_t: "内置极简专注番茄钟",
+      bento_4_d: "支持 25/5、50/10 与自定义专注周期，在咕嘎脚下悬浮极简倒计时胶囊，结束后燃放 3D 烟花并播放专属提示音。",
+      dl_eyebrow: "WINDOWS · MACOS · LINUX",
+      dl_title: "选择你的系统，免费下载",
+      dl_sub: "下载链接自动同步 GitHub Releases 最新版本；所有安装包均提供 SHA-256 校验码。",
+      badge_recommended: "推荐稳定版",
+      win_stable_desc: "现役原生 WPF + WinForms 旗舰版：自包含运行，解压双击 GuguPet.exe 即玩，无需安装 .NET。",
+      btn_download_zip: "下载 Windows 稳定版 (.zip)",
+      win_beta_title: "查看所有版本与 SHA-256",
+      win_note: "便携包尚未进行商业 Authenticode 签名，首次运行如遇 SmartScreen 提示，请核对 Release 中的 SHA-256 后点击“仍要运行”。",
+      btn_release_notes: "Release 说明与校验码 ↗",
+      mac_arm_desc: "原生 ARM64 .dmg（Avalonia 11 + SkiaSharp），自包含零依赖，拖入「应用程序」即可。",
+      btn_dl_mac_arm: "下载 Apple Silicon (.dmg)",
+      mac_x64_desc: "原生 Intel x86_64 .dmg 公测安装包，同样包含全部 3D/2D 模型与 39 条语音包。",
+      btn_dl_mac_x64: "下载 Intel Mac (.dmg)",
+      mac_guide_title: "macOS 首次启动两步指引（开源未公证签名）",
+      mac_guide_desc: "拖入 /Applications 后，若首次打开提示「无法验证开发者 / 已损坏」，在终端运行一次去隔离命令即可；自主漫步模式无需任何系统权限，开启“追光标/窗口边缘趴”时再按提示授一次辅助功能权限。",
+      linux_appimage_desc: "单文件免安装，赋予可执行权限即可在 Ubuntu / Arch / Fedora 等发行版直接运行。",
+      btn_dl_linux_appimage: "下载 AppImage",
+      linux_tar_desc: "便携压缩包，解压后直接运行 ./GuguPet；不依赖 FUSE 环境也能轻松启动。",
+      btn_dl_linux_tar: "下载便携包 (.tar.gz)",
+      linux_guide_title: "Linux X11 / Wayland 说明与启动命令",
+      linux_guide_desc: "X11 会话支持完整点击穿透追光标与活跃窗口边缘趴伏；Wayland 会话下自主漫步、3D/2D 渲染、语音包与 AI 同步均开箱可用。音频自动探测 pw-play / paplay / aplay。",
+      btn_copy: "复制命令",
+      btn_copied: "已复制 ✓",
+      fb_title: "参与 macOS / Linux 公测反馈",
+      fb_desc: "遇到任何显示或权限问题？点击控制面板中的「复制诊断信息」（自动脱敏，不含任何个人路径），粘贴到公测 Issue 即可帮我们快速修复。",
+      fb_btn: "提交公测反馈 ↗",
+      footer_disclaimer: "非官方免费开源同人项目（MIT License），与 OpenAI、Codex、哔哩哔哩及角色原作者没有隶属或背书关系。",
+      footer_privacy: "隐私说明",
+      footer_assets: "素材声明",
+      cta_win: "下载 Windows 版",
+      cta_mac: "下载 macOS 公测版",
+      cta_linux: "下载 Linux 公测版",
+      playing_prefix: "正在试听：",
+      pat_tip: "咕嘎很开心！(再点换一条语音)"
+    },
+    en: {
+      htmlLang: "en",
+      title: "GuguPet — Free 3D & 2D Desktop Companion for Windows, macOS & Linux",
+      skip_link: "Skip to main content",
+      nav_forms: "Forms",
+      nav_voices: "Voices",
+      nav_features: "Features",
+      nav_download: "Download",
+      hero_title: "Your 3D Penguin Desk Buddy.",
+      hero_sub: "A free, MIT open-source desktop companion with 3 switchable forms (3D Clay, 3D Bean, Classic 2D), autonomous roaming & click-through cursor follow, Codex / DSH / Antigravity AI sync, Pomodoro timer, and 39 original Gugu voice clips.",
+      hero_watch: "Watch 32s Promo",
+      hero_all_os: "All 3 desktop platforms:",
+      trust_free: "100% Free & Open Source (MIT)",
+      trust_local: "Local-only · Zero accounts or telemetry",
+      trust_light: "Self-contained · No runtime install needed",
+      stage_tip: "Click to pat Gugu & hear a chirp",
+      form_clay_short: "3D Clay",
+      form_bean_short: "3D Bean",
+      form_2d_short: "Classic 2D",
+      promo_eyebrow: "32 SECONDS · REAL RENDER",
+      promo_title: "Lightweight, silky, over every app.",
+      promo_desc: "Built without heavy Electron — driven by a pure-C# real-time 3D software rasterizer and SkiaSharp for crisp 60fps desktop companionship while you code, browse, or focus.",
+      stat_forms: "Switchable Forms",
+      stat_modes: "Companion Modes",
+      stat_voices: "Original Voice Clips",
+      stat_os: "Desktop OS Platforms",
+      forms_eyebrow: "THREE FORMS · ONE CLICK",
+      forms_title: "Three forms, instant switch.",
+      card_clay_title: "3D Clay Gugu",
+      card_clay_desc: "11k-poly figurine with soft studio clay shading, dynamic pixel-level facial expressions, 4 color skins, and smooth 360° turns.",
+      card_bean_title: "3D Parametric Bean Gugu",
+      card_bean_desc: "Pure analytical 3D geometry with teardrop hood, asymmetric cyan hairpin, metallic clasp collar, and crisp die-cut sticker outline.",
+      card_2d_title: "Classic 2D Sprite Gugu",
+      card_2d_desc: "Includes 16-direction cursor gaze, 3 sleeping poses, guitar & drums performances, and classic illustrated animation loops.",
+      expr_title: "Live Dynamic Expressions, Seasonal Accessories & 3D FX",
+      expr_laugh: "Laugh · Winter Scarf",
+      expr_squeeze: "Squeeze >< · Santa Hat",
+      expr_pout: "Pout · Glacier Skin",
+      expr_whimper: "Teary · Moonlight Skin",
+      expr_starry: "Starry · Pomodoro FX",
+      expr_sleep: "Dream Bubble · Iced Drink",
+      voice_eyebrow: "OPT-IN HYBRID SOUND ENGINE",
+      voice_title: "Try the 39 Original Gugu Voice Clips",
+      voice_desc: "Defaults to soft procedural synth SFX. Enable the opt-in voice pack to unlock 39 pure-vocal clips via a zero-omission shuffle bag across 5 key events, while clicks and drags keep gentle tactile SFX that never interrupt vocals.",
+      snd_complete: "Task Complete",
+      snd_roll: "Wheel Somersault",
+      snd_pomo: "Pomodoro Finished",
+      snd_dizzy: "Dizzy Tumble",
+      snd_snore: "Sleepy Snore",
+      feat_eyebrow: "BUILT FOR FOCUS & FUN",
+      feat_title: "Two modes for deep work and desk breaks.",
+      bento_1_t: "Autonomous Roam ↔ Follow Cursor",
+      bento_1_d: "Roams freely with head-pats, belly-pokes, cookie tosses, and inertia drags — or toggle click-through Follow Cursor (which automatically hides AI bubbles).",
+      bento_2_t: "Active Window Edge Perch & Peek",
+      bento_2_d: "Tracks the foreground window's top bar so Gugu can hop up to perch or peek over your editor or browser and follow along as you drag it.",
+      bento_3_t: "Read-Only AI Assistant Sync",
+      bento_3_d: "Observes local Codex, DSH, and Antigravity sessions read-only — starry thinking eyes while running, waiting signs on approval, fireworks on completion.",
+      bento_4_t: "Built-In Pomodoro Focus Timer",
+      bento_4_d: "25/5, 50/10, and custom presets with a sleek countdown pill right beneath Gugu's feet, celebrating each focus session with 3D fireworks.",
+      dl_eyebrow: "WINDOWS · MACOS · LINUX",
+      dl_title: "Download Free for Your Desktop",
+      dl_sub: "Links sync automatically with the latest GitHub Releases; SHA-256 checksums included for every package.",
+      badge_recommended: "STABLE RELEASE",
+      win_stable_desc: "Native Windows WPF + WinForms portable build. Unzip and run GuguPet.exe directly — no separate .NET install required.",
+      btn_download_zip: "Download Windows Stable (.zip)",
+      win_beta_title: "All Releases & SHA-256 Checksums",
+      win_note: "Unsigned community build: if Windows SmartScreen prompts on first run, verify the SHA-256 published on GitHub Releases.",
+      btn_release_notes: "Release Notes & Checksums ↗",
+      mac_arm_desc: "Native Apple Silicon .dmg (Avalonia 11 + SkiaSharp), self-contained with all 3 models and 39 voice clips.",
+      btn_dl_mac_arm: "Download Apple Silicon (.dmg)",
+      mac_x64_desc: "Native Intel x86_64 .dmg beta build with the full 3D/2D engine and sound pack.",
+      btn_dl_mac_x64: "Download Intel Mac (.dmg)",
+      mac_guide_title: "macOS First-Launch Guide (Ad-Hoc Signed Beta)",
+      mac_guide_desc: "Drag GuguPet.app to /Applications. If macOS warns the app is unverified, run this command once in Terminal. Autonomous mode needs zero permissions; grant Accessibility once only if you enable Follow-Cursor or Window Perch.",
+      linux_appimage_desc: "Single-file portable AppImage tested on Ubuntu / Xvfb — mark executable and launch directly.",
+      btn_dl_linux_appimage: "Download AppImage",
+      linux_tar_desc: "Portable .tar.gz archive — extract and run ./GuguPet with no FUSE requirement.",
+      btn_dl_linux_tar: "Download Portable (.tar.gz)",
+      linux_guide_title: "Linux X11 / Wayland Notes & Quick Start",
+      linux_guide_desc: "X11 supports full click-through Follow Cursor and active-window edge perch. On Wayland, Autonomous mode, 3D/2D rendering, voices, Pomodoro, and AI sync work out of the box. Audio auto-detects pw-play / paplay / aplay.",
+      btn_copy: "Copy",
+      btn_copied: "Copied ✓",
+      fb_title: "Testing on macOS or Linux?",
+      fb_desc: "Spot a quirk or display issue? Click “Copy Diagnostic Report” inside the Control Panel (100% sanitized, zero personal paths) and paste it into our Beta Issue form.",
+      fb_btn: "Report Beta Feedback ↗",
+      footer_disclaimer: "Unofficial free open-source fan project (MIT License). Not affiliated with or endorsed by OpenAI, Codex, Bilibili, or the original character creators.",
+      footer_privacy: "Privacy",
+      footer_assets: "Asset Notice",
+      cta_win: "Download for Windows",
+      cta_mac: "Download macOS Beta",
+      cta_linux: "Download Linux Beta",
+      playing_prefix: "Playing: ",
+      pat_tip: "Gugu is happy! (Click again)"
+    },
+    ja: {
+      htmlLang: "ja",
+      title: "GuguPet — 無料・オープンソースの 3D & 2D デスクトップ相棒（Windows / macOS / Linux）",
+      skip_link: "メインコンテンツへ移動",
+      nav_forms: "フォーム",
+      nav_voices: "ボイス",
+      nav_features: "機能",
+      nav_download: "ダウンロード",
+      hero_title: "デスクトップに住む 3D 咕嘎ペンギン",
+      hero_sub: "完全無料・MIT オープンソースのデスクトップペット。3D クレイ・3D 豆目・クラシック 2D の 3 形態をワンクリック切替。自律お散歩＆クリック透過カーソル追従、Codex / DSH / Antigravity 連携、ポモドーロタイマー、39 種のオリジナルボイスを搭載。",
+      hero_watch: "32 秒 PV を見る",
+      hero_all_os: "3 大 OS 対応パッケージ：",
+      trust_free: "100% 無料・MIT オープンソース",
+      trust_local: "完全ローカル動作・アカウント不要",
+      trust_light: "自己完結ビルド・追加ランタイム不要",
+      stage_tip: "クリックで頭なで＆ボイス試聴",
+      form_clay_short: "3D クレイ",
+      form_bean_short: "3D 豆目",
+      form_2d_short: "クラシック 2D",
+      promo_eyebrow: "32 SECONDS · REAL RENDER",
+      promo_title: "軽快・なめらか、あらゆるアプリの上で。",
+      promo_desc: "重い Electron を使わず、純 C# のリアルタイム 3D ソフトラスタライザー＋SkiaSharp で 60fps 低負荷動作。コーディングや集中タイムをそっと見守ります。",
+      stat_forms: "種類の切替フォーム",
+      stat_modes: "つのデスクトップモード",
+      stat_voices: "種のオリジナルボイス",
+      stat_os: "大デスクトップ OS",
+      forms_eyebrow: "THREE FORMS · ONE CLICK",
+      forms_title: "3 つの姿、ワンクリックで切替",
+      card_clay_title: "3D クレイ咕嘎",
+      card_clay_desc: "約 11k ポリゴンのしっとり粘土質感。動的ピクセル表情描画と 4 種のスキンで 360° なめらかに動きます。",
+      card_bean_title: "3D パラメトリック豆目",
+      card_bean_desc: "純数式 3D で造形した雫型フード、水色＆白のヘアピン、メタリック首輪と白ステッカー縁取り。",
+      card_2d_title: "クラシック 2D スプライト",
+      card_2d_desc: "16 方向のマウス追視、3 種類の寝姿、ギター＆ドラム演奏など定番 2D アニメーションをすべて収録。",
+      expr_title: "リアルタイム動的表情・季節アクセサリー＆ 3D 演出",
+      expr_laugh: "笑顔 · 冬マフラー",
+      expr_squeeze: "ぎゅっと目 >< · サンタ帽",
+      expr_pout: "ぷんすか · グレーシャー",
+      expr_whimper: "うるうる涙 · ムーンライト",
+      expr_starry: "星目 · 花火＆ポモドーロ",
+      expr_sleep: "夢バブル · 夏ドリンク",
+      voice_eyebrow: "OPT-IN HYBRID SOUND ENGINE",
+      voice_title: "タップして 39 種のオリジナルボイスを試聴",
+      voice_desc: "既定はやさしい合成効果音。ボイスパックをオンにすると、タスク完了・ホイール前転・ポモドーロ完了・ぐるぐる転倒・寝息の 5 大イベントが 39 種の純ボイス（漏れなしシャッフル）に切り替わり、日常操作の合成音はボイスを遮りません。",
+      snd_complete: "タスク完了お祝い",
+      snd_roll: "ホイール前転",
+      snd_pomo: "ポモドーロ終了",
+      snd_dizzy: "ぐるぐる転倒",
+      snd_snore: "うたた寝の寝息",
+      feat_eyebrow: "BUILT FOR FOCUS & FUN",
+      feat_title: "集中にも息抜きにも合うデュアルモード",
+      bento_1_t: "自律お散歩 ↔ カーソル追従",
+      bento_1_d: "通常はお散歩・頭なで・慣性ドラッグ・クッキー投げに対応。ワンクリックでクリック透過のカーソル追従モードへ切替でき、追従中は AI 吹き出しを自動非表示にします。",
+      bento_2_t: "アクティブウィンドウ縁での待機＆のぞき込み",
+      bento_2_d: "前面ウィンドウの上端を追跡し、エディタやブラウザの上に乗ったり顔を出したりします。ウィンドウ移動にも追従します。",
+      bento_3_t: "AI アシスタント読み取り専用連携",
+      bento_3_d: "Codex・DSH・Antigravity のローカル状態を安全に監視。実行中は星目、入力待ちはプラカード、完了時は花火で反応します。",
+      bento_4_t: "内蔵ミニマル・ポモドーロタイマー",
+      bento_4_d: "25/5・50/10・カスタム時間に対応。咕嘎の足元にミニカウントダウンを表示し、終了時は花火と音声でお知らせします。",
+      dl_eyebrow: "WINDOWS · MACOS · LINUX",
+      dl_title: "お使いの OS を選んで無料ダウンロード",
+      dl_sub: "GitHub Releases の最新版へ自動同期。すべてのパッケージに SHA-256 チェックサムを添付しています。",
+      badge_recommended: "推奨安定版",
+      win_stable_desc: "Windows ネイティブ WPF + WinForms 安定版。解凍して GuguPet.exe を起動するだけですぐ遊べます。",
+      btn_download_zip: "Windows 安定版をダウンロード (.zip)",
+      win_beta_title: "全リリースと SHA-256 確認",
+      win_note: "商用署名のないコミュニティ配布版です。初回起動時に SmartScreen が出た場合は GitHub Releases の SHA-256 を確認してください。",
+      btn_release_notes: "リリースノート＆チェックサム ↗",
+      mac_arm_desc: "Apple Silicon (M1–M4) ネイティブ .dmg（Avalonia 11 + SkiaSharp）。3 モデル＆39 ボイスを内蔵。",
+      btn_dl_mac_arm: "Apple Silicon 版 (.dmg)",
+      mac_x64_desc: "Intel Mac 向けネイティブ x64 .dmg ベータ版。全機能を利用できます。",
+      btn_dl_mac_x64: "Intel Mac 版 (.dmg)",
+      mac_guide_title: "macOS 初回起動ガイド（Ad-hoc 署名ベータ版）",
+      mac_guide_desc: "GuguPet.app を /Applications にドラッグ後、「開発元を確認できない／壊れている」と表示された場合はターミナルで下のコマンドを 1 回実行してください。自律お散歩モードは権限不要です。",
+      linux_appimage_desc: "実行権限を付けるだけで Ubuntu / Arch / Fedora などでそのまま起動できる単一 AppImage。",
+      btn_dl_linux_appimage: "AppImage をダウンロード",
+      linux_tar_desc: "解凍して ./GuguPet を実行できるポータブル版。FUSE 不要です。",
+      btn_dl_linux_tar: "ポータブル版 (.tar.gz)",
+      linux_guide_title: "Linux X11 / Wayland 案内＆起動コマンド",
+      linux_guide_desc: "X11 ではクリック透過追従とウィンドウ端待機に対応。Wayland でも自律お散歩・3D/2D 描画・ボイス・AI 連携がそのまま動作します。音声は pw-play / paplay / aplay を自動検出します。",
+      btn_copy: "コピー",
+      btn_copied: "コピー済み ✓",
+      fb_title: "macOS / Linux ベータテストにご協力ください",
+      fb_desc: "不具合を見つけた場合は、コントロールパネルの「診断レポートをコピー」（個人情報自動マスク済み）を押してベータ Issue へ貼り付けてください。",
+      fb_btn: "ベータ不具合を報告 ↗",
+      footer_disclaimer: "非公式の無料オープンソース同人プロジェクト（MIT License）です。OpenAI、Codex、bilibili およびキャラクター原作者とは関係ありません。",
+      footer_privacy: "プライバシー",
+      footer_assets: "素材表記",
+      cta_win: "Windows 版をダウンロード",
+      cta_mac: "macOS ベータ版をダウンロード",
+      cta_linux: "Linux ベータ版をダウンロード",
+      playing_prefix: "再生中：",
+      pat_tip: "咕嘎が喜んでる！（もう一度クリック）"
+    }
+  };
+
+  const PREVIEW_IMAGES = {
+    clay: { src: "assets/img/hero-clay.png", alt: "3D Clay Gugu desktop companion" },
+    bean: { src: "assets/img/form-bean.png", alt: "3D Parametric Bean-Eyed Gugu" },
+    "2d": { src: "assets/img/form-2d.png", alt: "Classic 2D Gugu sprite" }
+  };
+
+  const PAT_CLIPS = [
+    "assets/audio/task_complete.mp3",
+    "assets/audio/roll.mp3",
+    "assets/audio/pomodoro_done.mp3"
+  ];
+
+  const state = {
+    lang: "zh",
+    os: "win",
+    release: JSON.parse(JSON.stringify(FALLBACK)),
+    audio: null,
+    activeSoundBtn: null,
+    patIdx: 0
+  };
+
+  function detectLang() {
+    const saved = localStorage.getItem("gugupet_lang");
+    if (saved && I18N[saved]) return saved;
+    const nav = (navigator.language || "en").toLowerCase();
+    if (nav.startsWith("zh")) return "zh";
+    if (nav.startsWith("ja")) return "ja";
+    return "en";
+  }
+
+  function detectOs() {
+    const ua = (navigator.userAgent || "").toLowerCase();
+    const plat = (navigator.platform || "").toLowerCase();
+    if (ua.includes("mac") || plat.includes("mac")) return "mac";
+    if (ua.includes("linux") && !ua.includes("android")) return "linux";
+    return "win";
+  }
+
+  function t(key) {
+    return (I18N[state.lang] && I18N[state.lang][key]) || I18N.en[key] || key;
+  }
+
+  function applyLanguage(lang) {
+    state.lang = I18N[lang] ? lang : "en";
+    localStorage.setItem("gugupet_lang", state.lang);
+    document.documentElement.lang = t("htmlLang");
+    document.title = t("title");
+
+    document.querySelectorAll("[data-i18n]").forEach((el) => {
+      const k = el.getAttribute("data-i18n");
+      if (k) el.textContent = t(k);
+    });
+
+    document.querySelectorAll(".lang-btn").forEach((btn) => {
+      btn.setAttribute("aria-pressed", btn.dataset.lang === state.lang ? "true" : "false");
+    });
+
+    updatePrimaryDownload();
+  }
+
+  function setOsTab(os) {
+    state.os = os;
+    document.querySelectorAll(".os-tab").forEach((tab) => {
+      const active = tab.dataset.os === os;
+      tab.classList.toggle("is-active", active);
+      tab.setAttribute("aria-selected", active ? "true" : "false");
+    });
+    document.querySelectorAll(".os-panel").forEach((panel) => {
+      const active = panel.dataset.panel === os;
+      panel.classList.toggle("is-active", active);
+      panel.hidden = !active;
+    });
+  }
+
+  function updatePrimaryDownload() {
+    const btn = document.getElementById("primary-download-btn");
+    const lbl = document.getElementById("primary-download-label");
+    const meta = document.getElementById("primary-download-meta");
+    if (!btn || !lbl || !meta) return;
+
+    const r = state.release;
+    if (state.os === "mac") {
+      btn.href = r.urls.macArm;
+      lbl.textContent = t("cta_mac");
+      meta.textContent = `Apple Silicon .dmg · ${r.betaTag}`;
+    } else if (state.os === "linux") {
+      btn.href = r.urls.linuxAppImage;
+      lbl.textContent = t("cta_linux");
+      meta.textContent = `x64 AppImage · ${r.betaTag}`;
+    } else {
+      btn.href = r.urls.winStable;
+      lbl.textContent = t("cta_win");
+      meta.textContent = `Windows x64 .zip · ${r.stableTag}`;
+    }
+  }
+
+  function applyReleaseLinks() {
+    const r = state.release;
+    const setHref = (id, url) => {
+      const el = document.getElementById(id);
+      if (el && url) el.href = url;
+    };
+    const setText = (id, text) => {
+      const el = document.getElementById(id);
+      if (el && text) el.textContent = text;
+    };
+
+    setText("ticket-text", `${r.stableTag} STABLE · ${r.betaTag} 3-OS`);
+    setText("win-stable-ver", r.stableTag);
+    setText("win-beta-ver", r.betaTag);
+    setText("mac-arm-ver", r.betaTag);
+    setText("mac-x64-ver", r.betaTag);
+    setText("linux-appimage-ver", r.betaTag);
+    setText("linux-tar-ver", r.betaTag);
+
+    setHref("dl-win-stable", r.urls.winStable);
+    setHref("dl-win-sha", r.urls.winReleasePage);
+    setHref("dl-mac-arm", r.urls.macArm);
+    setHref("dl-mac-x64", r.urls.macX64);
+    setHref("dl-linux-appimage", r.urls.linuxAppImage);
+    setHref("dl-linux-tar", r.urls.linuxTar);
+
+    const appImageFile = r.urls.linuxAppImage.split("/").pop() || `GuguPet-Linux-x64-${r.betaTag}.AppImage`;
+    const cmdLinux = document.getElementById("cmd-linux");
+    if (cmdLinux) cmdLinux.textContent = `chmod +x ${appImageFile} && ./${appImageFile}`;
+
+    updatePrimaryDownload();
+  }
+
+  async function syncGithubReleases() {
+    try {
+      const res = await fetch(RELEASES_API, { headers: { Accept: "application/vnd.github+json" } });
+      if (!res.ok) return;
+      const releases = await res.json();
+      if (!Array.isArray(releases)) return;
+
+      const stable = releases.find((r) => !r.draft && !r.prerelease);
+      const beta = releases.find((r) => !r.draft && r.prerelease && Array.isArray(r.assets) && r.assets.some((a) => a.name.endsWith(".dmg")));
+
+      if (stable) {
+        state.release.stableTag = stable.tag_name;
+        state.release.urls.winReleasePage = stable.html_url;
+        const winZip = (stable.assets || []).find((a) => /Windows-x64.*\.zip$/i.test(a.name));
+        if (winZip) state.release.urls.winStable = winZip.browser_download_url;
+      }
+
+      const crossRel = (stable && (stable.assets || []).some((a) => a.name.endsWith(".dmg"))) ? stable : beta;
+      if (crossRel) {
+        state.release.betaTag = crossRel.tag_name;
+        const assets = crossRel.assets || [];
+        const macArm = assets.find((a) => /macOS-arm64.*\.dmg$/i.test(a.name));
+        const macX64 = assets.find((a) => /macOS-x64.*\.dmg$/i.test(a.name));
+        const linuxApp = assets.find((a) => /Linux-x64.*\.AppImage$/i.test(a.name));
+        const linuxTar = assets.find((a) => /Linux-x64.*\.tar\.gz$/i.test(a.name));
+        if (macArm) state.release.urls.macArm = macArm.browser_download_url;
+        if (macX64) state.release.urls.macX64 = macX64.browser_download_url;
+        if (linuxApp) state.release.urls.linuxAppImage = linuxApp.browser_download_url;
+        if (linuxTar) state.release.urls.linuxTar = linuxTar.browser_download_url;
+      }
+
+      applyReleaseLinks();
+    } catch {
+      // Silently keep verified fallback links if offline or rate-limited.
+    }
+  }
+
+  function playClip(src, btn, labelText) {
+    if (state.audio) {
+      state.audio.pause();
+      state.audio = null;
+    }
+    if (state.activeSoundBtn) {
+      state.activeSoundBtn.classList.remove("is-playing");
+      state.activeSoundBtn = null;
+    }
+
+    const audio = new Audio(src);
+    audio.volume = 0.72;
+    state.audio = audio;
+
+    const status = document.getElementById("voice-status");
+    if (btn) {
+      btn.classList.add("is-playing");
+      state.activeSoundBtn = btn;
+    }
+    if (status && labelText) {
+      status.textContent = `${t("playing_prefix")}${labelText}`;
+    }
+
+    const clear = () => {
+      if (state.activeSoundBtn === btn && btn) {
+        btn.classList.remove("is-playing");
+        state.activeSoundBtn = null;
+      }
+    };
+    audio.addEventListener("ended", clear);
+    audio.addEventListener("error", clear);
+    audio.play().catch(clear);
+  }
+
+  function spawnPatBurst() {
+    const layer = document.getElementById("burst-layer");
+    if (!layer || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const symbols = ["♥", "✦", "♪"];
+    symbols.forEach((sym, idx) => {
+      const span = document.createElement("span");
+      span.className = "burst-item";
+      span.textContent = sym;
+      span.style.setProperty("--dx", `${(idx - 1) * 44}px`);
+      span.style.color = idx === 0 ? "#F43F5E" : idx === 1 ? "#E8B530" : "#0EA5E9";
+      layer.appendChild(span);
+      setTimeout(() => span.remove(), 900);
+    });
+  }
+
+  function initInteractions() {
+    // Language switcher
+    document.querySelectorAll(".lang-btn").forEach((btn) => {
+      btn.addEventListener("click", () => applyLanguage(btn.dataset.lang));
+    });
+
+    // Hero form preview switcher
+    const heroImg = document.getElementById("hero-sticker-img");
+    document.querySelectorAll(".switch-pill").forEach((pill) => {
+      pill.addEventListener("click", () => {
+        const key = pill.dataset.preview;
+        const cfg = PREVIEW_IMAGES[key];
+        if (!cfg || !heroImg) return;
+        heroImg.src = cfg.src;
+        heroImg.alt = cfg.alt;
+        document.querySelectorAll(".switch-pill").forEach((p) => {
+          const active = p === pill;
+          p.classList.toggle("is-active", active);
+          p.setAttribute("aria-selected", active ? "true" : "false");
+        });
+      });
+    });
+
+    // Hero interactive pat sticker
+    const stickerBtn = document.getElementById("hero-sticker-btn");
+    const caption = document.getElementById("stage-caption");
+    if (stickerBtn) {
+      stickerBtn.addEventListener("click", () => {
+        stickerBtn.classList.add("is-bouncing");
+        setTimeout(() => stickerBtn.classList.remove("is-bouncing"), 190);
+        spawnPatBurst();
+        const clip = PAT_CLIPS[state.patIdx % PAT_CLIPS.length];
+        state.patIdx++;
+        playClip(clip, null, null);
+        if (caption) caption.textContent = t("pat_tip");
+      });
+    }
+
+    // Voice soundboard
+    document.querySelectorAll(".sound-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const src = btn.dataset.audio;
+        const title = btn.querySelector("strong")?.textContent || src;
+        if (src) playClip(src, btn, title);
+      });
+    });
+
+    // OS tabs & hero quick jump
+    document.querySelectorAll(".os-tab").forEach((tab) => {
+      tab.addEventListener("click", () => setOsTab(tab.dataset.os));
+    });
+    document.querySelectorAll("[data-jump-os]").forEach((link) => {
+      link.addEventListener("click", () => {
+        const os = link.getAttribute("data-jump-os");
+        if (os) setOsTab(os);
+      });
+    });
+
+    // Copy terminal commands
+    document.querySelectorAll(".copy-btn").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const targetId = btn.dataset.copy;
+        const codeEl = targetId ? document.getElementById(targetId) : null;
+        if (!codeEl) return;
+        try {
+          await navigator.clipboard.writeText(codeEl.textContent.trim());
+          btn.textContent = t("btn_copied");
+          setTimeout(() => { btn.textContent = t("btn_copy"); }, 1800);
+        } catch {
+          // Select text as fallback
+          const range = document.createRange();
+          range.selectNodeContents(codeEl);
+          const sel = window.getSelection();
+          sel?.removeAllRanges();
+          sel?.addRange(range);
+        }
+      });
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    state.os = detectOs();
+    initInteractions();
+    applyReleaseLinks();
+    setOsTab(state.os);
+    applyLanguage(detectLang());
+    syncGithubReleases();
+  });
+})();

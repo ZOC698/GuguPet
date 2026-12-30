@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GuguPet — 3D &amp; 2D Desktop Companion for Windows, macOS &amp; Linux</title>
+  <meta name="description" content="Free &amp; open-source 3D Clay, 3D Bean-Eyed, and Classic 2D penguin desktop companion with Codex / DSH / Antigravity AI sync, Pomodoro timer, active window perch, and 39 original Gugu voices." />
+  <meta name="theme-color" content="#EAEAEA" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="GuguPet — 3D &amp; 2D Desktop Companion" />
+  <meta property="og:description" content="Free MIT open-source penguin desk buddy for Windows, macOS &amp; Linux. 3 models, 2 modes, AI sync, Pomodoro &amp; 39 voices." />
+  <meta property="og:image" content="assets/img/og-card.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="GuguPet — 3D &amp; 2D Desktop Companion" />
+  <meta name="twitter:description" content="Free MIT open-source penguin desk buddy for Windows, macOS &amp; Linux." />
+  <meta name="twitter:image" content="assets/img/og-card.png" />
+
+  <link rel="icon" type="image/png" href="assets/img/favicon.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main" data-i18n="skip_link">跳转到主要内容</a>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="#top" aria-label="GuguPet Home">
+        <img class="brand-avatar" src="assets/img/favicon.png" width="32" height="32" alt="" />
+        <span class="brand-name">GuguPet</span>
+        <span class="badge-pill badge-ink">MIT FREE</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#forms" data-i18n="nav_forms">形态</a>
+        <a href="#voices" data-i18n="nav_voices">语音</a>
+        <a href="#features" data-i18n="nav_features">功能</a>
+        <a href="#download" data-i18n="nav_download">三端下载</a>
+      </nav>
+
+      <div class="topbar-actions">
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" class="lang-btn" data-lang="zh" aria-pressed="false">中</button>
+          <button type="button" class="lang-btn" data-lang="en" aria-pressed="false">EN</button>
+          <button type="button" class="lang-btn" data-lang="ja" aria-pressed="false">日</button>
+        </div>
+        <a class="btn btn-ghost btn-sm" href="https://github.com/ZOC698/GuguPet" target="_blank" rel="noopener noreferrer">
+          GitHub ↗
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- HERO -->
+    <section id="top" class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="ticket-row">
+            <span class="ticket-tag" id="release-ticket">
+              <span class="ticket-dot" aria-hidden="true"></span>
+              <span id="ticket-text">v0.15.0 STABLE · v0.16.0-beta.1 3-OS</span>
+            </span>
+          </div>
+
+          <h1 class="hero-title" data-i18n="hero_title">住在你桌面上的 3D 咕嘎小企鹅</h1>
+          <p class="hero-sub" data-i18n="hero_sub">
+            免费开源的桌面陪伴搭子：3D 精致粘土、3D 豆豆眼与经典 2D 精灵一键切换；支持自主漫步与点击穿透追光标双模式、Codex / DSH / Antigravity AI 任务同步、专注番茄钟与 39 条原创咕嘎语音。
+          </p>
+
+          <div class="cta-stack">
+            <div class="cta-primary-row">
+              <a id="primary-download-btn" class="btn btn-gold btn-lg" href="#download">
+                <span class="btn-main-label" id="primary-download-label">立即下载</span>
+                <span class="btn-sub-label" id="primary-download-meta">Windows x64 · v0.15.0</span>
+              </a>
+              <a class="btn btn-outline btn-lg" href="#promo" data-i18n="hero_watch">观看 32 秒片花</a>
+            </div>
+
+            <div class="os-quick-links" role="region" aria-label="All platforms">
+              <span class="os-quick-label" data-i18n="hero_all_os">全部三端安装包：</span>
+              <a href="#download" data-jump-os="win" class="os-chip">Windows</a>
+              <a href="#download" data-jump-os="mac" class="os-chip">macOS (M1–M4 / Intel)</a>
+              <a href="#download" data-jump-os="linux" class="os-chip">Linux (AppImage)</a>
+            </div>
+          </div>
+
+          <ul class="trust-strip">
+            <li data-i18n="trust_free">100% 免费开源（MIT）</li>
+            <li data-i18n="trust_local">纯本地运行 · 零账号零遥测</li>
+            <li data-i18n="trust_light">零外挂自包含 · 无需额外装运行时</li>
+          </ul>
+        </div>
+
+        <div class="hero-stage-wrap">
+          <div class="hero-stage" id="hero-stage">
+            <div class="gold-oval" aria-hidden="true"></div>
+            <div class="stage-tag-top" id="stage-caption" data-i18n="stage_tip">点我摸摸头 · 试试咕嘎声音</div>
+            <button type="button" class="sticker-trigger" id="hero-sticker-btn" aria-label="Pat Gugu">
+              <img id="hero-sticker-img" class="sticker-img" src="assets/img/hero-clay.png" width="380" height="380" alt="3D Clay Gugu desktop companion" />
+            </button>
+            <div class="burst-layer" id="burst-layer" aria-hidden="true"></div>
+          </div>
+
+          <div class="form-switcher" role="tablist" aria-label="Preview companion forms">
+            <button type="button" class="switch-pill is-active" role="tab" aria-selected="true" data-preview="clay" data-i18n="form_clay_short">3D 粘土咕嘎</button>
+            <button type="button" class="switch-pill" role="tab" aria-selected="false" data-preview="bean" data-i18n="form_bean_short">3D 豆豆眼</button>
+            <button type="button" class="switch-pill" role="tab" aria-selected="false" data-preview="2d" data-i18n="form_2d_short">经典 2D</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PROMO VIDEO + BIG NUMBERS -->
+    <section id="promo" class="section">
+      <div class="container">
+        <div class="promo-card">
+          <div class="promo-media">
+            <video
+              class="promo-video"
+              controls
+              playsinline
+              preload="metadata"
+              poster="assets/img/promo-poster.jpg"
+              aria-label="GuguPet 32-second showcase video">
+              <source src="assets/video/promo-minimal.mp4" type="video/mp4" />
+            </video>
+          </div>
+
+          <div class="promo-info">
+            <span class="eyebrow" data-i18n="promo_eyebrow">32 SECONDS · REAL RENDER</span>
+            <h2 class="section-title" data-i18n="promo_title">轻量、顺滑，住在每个应用之上</h2>
+            <p class="section-desc" data-i18n="promo_desc">
+              不靠臃肿的 Electron，由纯 C# 实时 3D 软光栅 + SkiaSharp 驱动，60fps 低占用陪伴你写代码、刷网页与专注计时。
+            </p>
+
+            <div class="stat-grid">
+              <div class="stat-box">
+                <span class="stat-num">03</span>
+                <span class="stat-label" data-i18n="stat_forms">款可切换形态</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-num">02</span>
+                <span class="stat-label" data-i18n="stat_modes">种桌面陪伴模式</span>
+              </div>
+              <div class="stat-box stat-gold">
+                <span class="stat-num">39</span>
+                <span class="stat-label" data-i18n="stat_voices">条原创咕嘎语音</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-num">03</span>
+                <span class="stat-label" data-i18n="stat_os">大桌面操作系统</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 FORMS & 6 EXPRESSIONS -->
+    <section id="forms" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow" data-i18n="forms_eyebrow">THREE FORMS · ONE CLICK</span>
+          <h2 class="section-title" data-i18n="forms_title">三款形态，随时切换</h2>
+        </div>
+
+        <div class="forms-grid">
+          <article class="sticker-card">
+            <div class="sticker-card-media">
+              <img src="assets/img/form-clay.png" width="240" height="240" loading="lazy" alt="3D Clay Gugu figurine" />
+            </div>
+            <div class="sticker-card-body">
+              <span class="mini-badge badge-gold">11K POLY</span>
+              <h3 data-i18n="card_clay_title">3D 精致粘土咕嘎</h3>
+              <p data-i18n="card_clay_desc">高还原低模 PBR 质感，内置动态像素级面部表情重绘与 4 套主题配色，360° 流畅转向。</p>
+            </div>
+          </article>
+
+          <article class="sticker-card">
+            <div class="sticker-card-media">
+              <img src="assets/img/form-bean.png" width="240" height="240" loading="lazy" alt="3D Parametric Bean-Eyed Gugu" />
+            </div>
+            <div class="sticker-card-body">
+              <span class="mini-badge badge-cyan">PARAMETRIC</span>
+              <h3 data-i18n="card_bean_title">3D 参数化豆豆眼</h3>
+              <p data-i18n="card_bean_desc">纯数学椭圆体实时光栅塑造：水滴企鹅兜帽、蓝白发卡、金属项圈斜扣与白色贴纸描边。</p>
+            </div>
+          </article>
+
+          <article class="sticker-card">
+            <div class="sticker-card-media">
+              <img src="assets/img/form-2d.png" width="240" height="240" loading="lazy" alt="Classic 2D Gugu sprite" />
+            </div>
+            <div class="sticker-card-body">
+              <span class="mini-badge badge-ink">CLASSIC 2D</span>
+              <h3 data-i18n="card_2d_title">经典 2D 精灵咕嘎</h3>
+              <p data-i18n="card_2d_desc">完整保留 16 方向鼠标注视、3 种睡姿、弹吉他、敲架子鼓与手绘质感动作循环。</p>
+            </div>
+          </article>
+        </div>
+
+        <div class="expr-header">
+          <h3 class="sub-heading" data-i18n="expr_title">实时动态表情、季节配饰与 3D 趣味特效</h3>
+        </div>
+
+        <div class="expr-grid">
+          <figure class="expr-tile">
+            <img src="assets/img/expr-laugh.png" width="160" height="160" loading="lazy" alt="Happy laugh expression with winter scarf" />
+            <figcaption data-i18n="expr_laugh">开心大笑 · 冬日围巾</figcaption>
+          </figure>
+          <figure class="expr-tile">
+            <img src="assets/img/expr-squeeze.png" width="160" height="160" loading="lazy" alt="Squeeze eyes expression with Santa hat" />
+            <figcaption data-i18n="expr_squeeze">挤眼 >&lt; · 圣诞帽</figcaption>
+          </figure>
+          <figure class="expr-tile">
+            <img src="assets/img/expr-pout.png" width="160" height="160" loading="lazy" alt="Angry pouting expression" />
+            <figcaption data-i18n="expr_pout">鼓嘴生气 · 冰霜配色</figcaption>
+          </figure>
+          <figure class="expr-tile">
+            <img src="assets/img/expr-whimper.png" width="160" height="160" loading="lazy" alt="Teary whimpering expression" />
+            <figcaption data-i18n="expr_whimper">委屈泪眼 · 月光配色</figcaption>
+          </figure>
+          <figure class="expr-tile">
+            <img src="assets/img/expr-starry.png" width="160" height="160" loading="lazy" alt="Starry eyes with fireworks and Pomodoro badge" />
+            <figcaption data-i18n="expr_starry">星星眼 · 烟花与番茄钟</figcaption>
+          </figure>
+          <figure class="expr-tile">
+            <img src="assets/img/expr-sleep.png" width="160" height="160" loading="lazy" alt="Sleeping with dream bubble and summer iced drink" />
+            <figcaption data-i18n="expr_sleep">打盹梦境 · 夏日冰饮</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- INTERACTIVE VOICE SOUNDBOARD -->
+    <section id="voices" class="section">
+      <div class="container">
+        <div class="voice-panel">
+          <div class="voice-copy">
+            <span class="eyebrow" data-i18n="voice_eyebrow">OPT-IN HYBRID SOUND ENGINE</span>
+            <h2 class="section-title" data-i18n="voice_title">点一点，试听 39 条原创咕嘎纯语音</h2>
+            <p class="section-desc" data-i18n="voice_desc">
+              默认保留轻柔纯代码合成音效；开启可选语音包后，任务完成、滚轮前滚翻、番茄钟结束、狂晃晕倒与睡觉打呼 5 大事件切换为 39 条不重复洗牌语音，点击与拖拽仍保留清脆触感音效且绝不打断语音。
+            </p>
+          </div>
+
+          <div class="soundboard" role="group" aria-label="Voice pack preview">
+            <button type="button" class="sound-btn" data-audio="assets/audio/task_complete.mp3">
+              <span class="sound-icon" aria-hidden="true">▶</span>
+              <span class="sound-meta">
+                <strong data-i18n="snd_complete">任务完成庆祝</strong>
+                <span>7 clips</span>
+              </span>
+            </button>
+            <button type="button" class="sound-btn" data-audio="assets/audio/roll.mp3">
+              <span class="sound-icon" aria-hidden="true">▶</span>
+              <span class="sound-meta">
+                <strong data-i18n="snd_roll">滚轮前滚翻</strong>
+                <span>15 clips</span>
+              </span>
+            </button>
+            <button type="button" class="sound-btn" data-audio="assets/audio/pomodoro_done.mp3">
+              <span class="sound-icon" aria-hidden="true">▶</span>
+              <span class="sound-meta">
+                <strong data-i18n="snd_pomo">番茄钟专注结束</strong>
+                <span>10 clips</span>
+              </span>
+            </button>
+            <button type="button" class="sound-btn" data-audio="assets/audio/dizzy.mp3">
+              <span class="sound-icon" aria-hidden="true">▶</span>
+              <span class="sound-meta">
+                <strong data-i18n="snd_dizzy">狂晃晕倒转圈</strong>
+                <span>4 clips</span>
+              </span>
+            </button>
+            <button type="button" class="sound-btn" data-audio="assets/audio/sleep_snore.mp3">
+              <span class="sound-icon" aria-hidden="true">▶</span>
+              <span class="sound-meta">
+                <strong data-i18n="snd_snore">打盹小呼噜</strong>
+                <span>3 clips</span>
+              </span>
+            </button>
+          </div>
+          <p class="voice-status" id="voice-status" aria-live="polite"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- FEATURES BENTO -->
+    <section id="features" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow" data-i18n="feat_eyebrow">BUILT FOR FOCUS &amp; FUN</span>
+          <h2 class="section-title" data-i18n="feat_title">双模式互动，工作与摸鱼都在线</h2>
+        </div>
+
+        <div class="bento-grid">
+          <article class="bento-card">
+            <span class="bento-num">01</span>
+            <h3 data-i18n="bento_1_t">自主漫步 ↔ 持续追光标</h3>
+            <p data-i18n="bento_1_d">默认自主桌面漫步，支持摸头、护肚、抛接饼干与惯性拖拽；一键切换点击穿透追光标模式，且追光标时自动隐藏右下角 AI 气泡不挡视线。</p>
+          </article>
+
+          <article class="bento-card">
+            <span class="bento-num">02</span>
+            <h3 data-i18n="bento_2_t">活跃窗口边缘趴伏与探头</h3>
+            <p data-i18n="bento_2_d">自动追踪前台活跃窗口顶边，咕嘎会散步爬上你的浏览器或编辑器顶栏趴下、探头张望，拖动窗口时也会稳稳紧随。</p>
+          </article>
+
+          <article class="bento-card">
+            <span class="bento-num">03</span>
+            <h3 data-i18n="bento_3_t">AI 编码助手实时联动</h3>
+            <p data-i18n="bento_3_d">纯本地只读监听 Codex、DSH 与 Antigravity 任务状态，运行中星星眼思考、等输入举牌、完成后放烟花，绝不读取推理隐私。</p>
+          </article>
+
+          <article class="bento-card">
+            <span class="bento-num">04</span>
+            <h3 data-i18n="bento_4_t">内置极简专注番茄钟</h3>
+            <p data-i18n="bento_4_d">支持 25/5、50/10 与自定义专注周期，在咕嘎脚下悬浮极简倒计时胶囊，结束后燃放 3D 烟花并播放专属提示音。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3-OS DOWNLOAD HUB -->
+    <section id="download" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow" data-i18n="dl_eyebrow">WINDOWS · MACOS · LINUX</span>
+          <h2 class="section-title" data-i18n="dl_title">选择你的系统，免费下载</h2>
+          <p class="section-desc" id="release-sync-note" data-i18n="dl_sub">
+            下载链接自动同步 GitHub Releases 最新版本；所有安装包均提供 SHA-256 校验码。
+          </p>
+        </div>
+
+        <div class="os-tabs" role="tablist" aria-label="Operating Systems">
+          <button type="button" class="os-tab is-active" role="tab" aria-selected="true" data-os="win">Windows</button>
+          <button type="button" class="os-tab" role="tab" aria-selected="false" data-os="mac">macOS <span class="tab-pill">Beta</span></button>
+          <button type="button" class="os-tab" role="tab" aria-selected="false" data-os="linux">Linux <span class="tab-pill">Beta</span></button>
+        </div>
+
+        <!-- Windows Panel -->
+        <div class="os-panel is-active" data-panel="win" role="tabpanel">
+          <div class="dl-grid">
+            <div class="dl-box dl-featured">
+              <div class="dl-head">
+                <span class="mini-badge badge-gold" data-i18n="badge_recommended">推荐稳定版</span>
+                <span class="dl-ver" id="win-stable-ver">v0.15.0</span>
+              </div>
+              <h3>Windows x64 Portable (.zip)</h3>
+              <p data-i18n="win_stable_desc">现役原生 WPF + WinForms 旗舰版：自包含运行，解压双击 GuguPet.exe 即玩，无需安装 .NET。</p>
+              <a id="dl-win-stable" class="btn btn-gold" href="https://github.com/ZOC698/GuguPet/releases/download/v0.15.0/GuguPet-Windows-x64-v0.15.0.zip">
+                <span data-i18n="btn_download_zip">下载 Windows 稳定版 (.zip)</span>
+              </a>
+            </div>
+
+            <div class="dl-box">
+              <div class="dl-head">
+                <span class="mini-badge badge-ink">3-OS BETA</span>
+                <span class="dl-ver" id="win-beta-ver">v0.16.0-beta.1</span>
+              </div>
+              <h3 data-i18n="win_beta_title">查看所有版本与 SHA-256</h3>
+              <p data-i18n="win_note">便携包尚未进行商业 Authenticode 签名，首次运行如遇 SmartScreen 提示，请核对 Release 中的 SHA-256 后点击“仍要运行”。</p>
+              <div class="dl-btn-row">
+                <a id="dl-win-sha" class="btn btn-outline btn-sm" href="https://github.com/ZOC698/GuguPet/releases/tag/v0.15.0" target="_blank" rel="noopener noreferrer" data-i18n="btn_release_notes">Release 说明与校验码 ↗</a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- macOS Panel -->
+        <div class="os-panel" data-panel="mac" role="tabpanel" hidden>
+          <div class="dl-grid">
+            <div class="dl-box dl-featured">
+              <div class="dl-head">
+                <span class="mini-badge badge-gold">APPLE SILICON</span>
+                <span class="dl-ver" id="mac-arm-ver">v0.16.0-beta.1</span>
+              </div>
+              <h3>macOS ARM64 (M1 / M2 / M3 / M4)</h3>
+              <p data-i18n="mac_arm_desc">原生 ARM64 `.dmg`（Avalonia 11 + SkiaSharp），自包含零依赖，拖入「应用程序」即可。</p>
+              <a id="dl-mac-arm" class="btn btn-gold" href="https://github.com/ZOC698/GuguPet/releases/download/v0.16.0-beta.1/GuguPet-macOS-arm64-v0.16.0-beta.1.dmg">
+                <span data-i18n="btn_dl_mac_arm">下载 Apple Silicon (.dmg)</span>
+              </a>
+            </div>
+
+            <div class="dl-box">
+              <div class="dl-head">
+                <span class="mini-badge badge-ink">INTEL MAC</span>
+                <span class="dl-ver" id="mac-x64-ver">v0.16.0-beta.1</span>
+              </div>
+              <h3>macOS x64 (Intel)</h3>
+              <p data-i18n="mac_x64_desc">原生 Intel x86_64 `.dmg` 公测安装包，同样包含全部 3D/2D 模型与 39 条语音包。</p>
+              <a id="dl-mac-x64" class="btn btn-outline" href="https://github.com/ZOC698/GuguPet/releases/download/v0.16.0-beta.1/GuguPet-macOS-x64-v0.16.0-beta.1.dmg">
+                <span data-i18n="btn_dl_mac_x64">下载 Intel Mac (.dmg)</span>
+              </a>
+            </div>
+          </div>
+
+          <div class="guide-box">
+            <h4 data-i18n="mac_guide_title">macOS 首次启动两步指引（开源未公证签名）</h4>
+            <p data-i18n="mac_guide_desc">拖入 /Applications 后，若首次打开提示「无法验证开发者 / 已损坏」，在终端运行一次去隔离命令即可；自主漫步模式无需任何系统权限，开启“追光标/窗口边缘趴”时再按提示授一次辅助功能权限。</p>
+            <div class="code-row">
+              <code id="cmd-mac">xattr -cr /Applications/GuguPet.app</code>
+              <button type="button" class="btn btn-sm btn-ink copy-btn" data-copy="cmd-mac" data-i18n="btn_copy">复制命令</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Linux Panel -->
+        <div class="os-panel" data-panel="linux" role="tabpanel" hidden>
+          <div class="dl-grid">
+            <div class="dl-box dl-featured">
+              <div class="dl-head">
+                <span class="mini-badge badge-gold">APPIMAGE</span>
+                <span class="dl-ver" id="linux-appimage-ver">v0.16.0-beta.1</span>
+              </div>
+              <h3>Linux x64 (.AppImage)</h3>
+              <p data-i18n="linux_appimage_desc">单文件免安装，赋予可执行权限即可在 Ubuntu / Arch / Fedora 等发行版直接运行。</p>
+              <a id="dl-linux-appimage" class="btn btn-gold" href="https://github.com/ZOC698/GuguPet/releases/download/v0.16.0-beta.1/GuguPet-Linux-x64-v0.16.0-beta.1.AppImage">
+                <span data-i18n="btn_dl_linux_appimage">下载 AppImage</span>
+              </a>
+            </div>
+
+            <div class="dl-box">
+              <div class="dl-head">
+                <span class="mini-badge badge-ink">PORTABLE TAR.GZ</span>
+                <span class="dl-ver" id="linux-tar-ver">v0.16.0-beta.1</span>
+              </div>
+              <h3>Linux x64 (.tar.gz)</h3>
+              <p data-i18n="linux_tar_desc">便携压缩包，解压后直接运行 ./GuguPet；不依赖 FUSE 环境也能轻松启动。</p>
+              <a id="dl-linux-tar" class="btn btn-outline" href="https://github.com/ZOC698/GuguPet/releases/download/v0.16.0-beta.1/GuguPet-Linux-x64-v0.16.0-beta.1.tar.gz">
+                <span data-i18n="btn_dl_linux_tar">下载便携包 (.tar.gz)</span>
+              </a>
+            </div>
+          </div>
+
+          <div class="guide-box">
+            <h4 data-i18n="linux_guide_title">Linux X11 / Wayland 说明与启动命令</h4>
+            <p data-i18n="linux_guide_desc">X11 会话支持完整点击穿透追光标与活跃窗口边缘趴伏；Wayland 会话下自主漫步、3D/2D 渲染、语音包与 AI 同步均开箱可用。音频自动探测 pw-play / paplay / aplay。</p>
+            <div class="code-row">
+              <code id="cmd-linux">chmod +x GuguPet-Linux-x64-v0.16.0-beta.1.AppImage &amp;&amp; ./GuguPet-Linux-x64-v0.16.0-beta.1.AppImage</code>
+              <button type="button" class="btn btn-sm btn-ink copy-btn" data-copy="cmd-linux" data-i18n="btn_copy">复制命令</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Beta Feedback Strip -->
+        <div class="feedback-strip">
+          <div>
+            <strong data-i18n="fb_title">参与 macOS / Linux 公测反馈</strong>
+            <p data-i18n="fb_desc">遇到任何显示或权限问题？点击控制面板中的「复制诊断信息」（自动脱敏，不含任何个人路径），粘贴到公测 Issue 即可帮我们快速修复。</p>
+          </div>
+          <a class="btn btn-ink" href="https://github.com/ZOC698/GuguPet/issues/new?template=cross-platform-beta.yml" target="_blank" rel="noopener noreferrer" data-i18n="fb_btn">
+            提交公测反馈 ↗
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div class="footer-left">
+        <div class="brand">
+          <img class="brand-avatar" src="assets/img/favicon.png" width="24" height="24" alt="" />
+          <span class="brand-name">GuguPet</span>
+        </div>
+        <p class="disclaimer" data-i18n="footer_disclaimer">
+          非官方免费开源同人项目（MIT License），与 OpenAI、Codex、哔哩哔哩及角色原作者没有隶属或背书关系。
+        </p>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/ZOC698/GuguPet" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/ZOC698/GuguPet/releases" target="_blank" rel="noopener noreferrer">Releases</a>
+        <a href="https://github.com/ZOC698/GuguPet/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer" data-i18n="footer_privacy">隐私说明</a>
+        <a href="https://github.com/ZOC698/GuguPet/blob/main/ASSET_NOTICE.md" target="_blank" rel="noopener noreferrer" data-i18n="footer_assets">素材声明</a>
+        <a href="https://github.com/ZOC698/GuguPet/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js" defer></script>
+</body>
+</html>

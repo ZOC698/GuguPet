@@ -25,6 +25,8 @@
     <Content Remove="src\**" />
     <EmbeddedResource Remove="src\**" />
     <Page Remove="src\**" />
+    <None Remove="site\**" />
+    <Content Remove="site\**" />
     <Resource Include="Assets\spritesheet.png" />
     <Resource Include="Assets\idle-actions.png" />
     <Resource Include="Assets\gugu.ico" />
