@@ -64,7 +64,7 @@ jobs:
       matrix:
         include:
           - rid: osx-arm64
-            os: macos-14
+            os: macos-15
             arch: arm64
           - rid: osx-x64
             os: macos-15-intel
@@ -87,14 +87,21 @@ jobs:
           chmod +x ./scripts/package-macos.sh
           ./scripts/package-macos.sh ${{ matrix.rid }} artifacts-macos
 
-      - name: Upload macOS DMG & QA Contact Sheet
+      - name: Upload macOS DMG & Checksum
         uses: actions/upload-artifact@v4
         with:
           name: GuguPet-macOS-${{ matrix.arch }}
           path: |
             artifacts-macos/GuguPet-macOS-${{ matrix.arch }}-v*.dmg
             artifacts-macos/SHA256-macOS-${{ matrix.arch }}-v*.txt
-            artifacts-macos/qa-macos-${{ matrix.arch }}.png
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload macOS QA Contact Sheet
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-macos-${{ matrix.arch }}
+          path: artifacts-macos/qa-macos-${{ matrix.arch }}.png
           if-no-files-found: error
           retention-days: 14
 
@@ -123,7 +130,7 @@ jobs:
           chmod +x ./scripts/package-linux.sh
           ./scripts/package-linux.sh artifacts-linux
 
-      - name: Upload Linux AppImage, tar.gz & QA Images
+      - name: Upload Linux AppImage & tar.gz
         uses: actions/upload-artifact@v4
         with:
           name: GuguPet-Linux-x64
@@ -131,6 +138,14 @@ jobs:
             artifacts-linux/GuguPet-Linux-x64-v*.AppImage
             artifacts-linux/GuguPet-Linux-x64-v*.tar.gz
             artifacts-linux/SHA256-Linux-x64-v*.txt
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Linux QA Images
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-linux-x64
+          path: |
             artifacts-linux/qa-linux-x64.png
             artifacts-linux/panel-linux-x64.png
           if-no-files-found: error
