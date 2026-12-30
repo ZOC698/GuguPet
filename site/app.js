@@ -692,6 +692,19 @@
       });
     });
 
+    // Anti-casual-rip guard on Gugu images, 3D stage & web-pet
+    const protectedSel = "img, canvas, #hero-stage, .form-card-stage, .expr-tile, .web-pet-buddy";
+    document.addEventListener("contextmenu", (e) => {
+      if (e.target instanceof Element && e.target.closest(protectedSel)) {
+        e.preventDefault();
+      }
+    });
+    document.addEventListener("dragstart", (e) => {
+      if (e.target instanceof Element && e.target.closest(protectedSel)) {
+        e.preventDefault();
+      }
+    });
+
     // Copy terminal commands
     document.querySelectorAll(".copy-btn").forEach((btn) => {
       btn.addEventListener("click", async () => {

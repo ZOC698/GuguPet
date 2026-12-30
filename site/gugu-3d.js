@@ -5,7 +5,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 (() => {
   const stage = document.getElementById("hero-stage");
   const canvas = document.getElementById("gugu-3d-canvas");
-  if (!stage || !canvas) return;
+  if (!stage || !canvas || !window.crypto || !window.crypto.subtle) return;
 
   const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let renderer;
@@ -34,7 +34,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
   camera.position.set(0, 0.64, 2.55);
   camera.lookAt(0, 0.56, 0);
 
-  // Studio 3-point clay lighting
+  // Studio 3-point clay lighting + subtle bottom fill so foot-sole collector stamps read crisply when tilted
   const hemi = new THREE.HemisphereLight(0xfff9ef, 0x2548a8, 1.15);
   scene.add(hemi);
 
@@ -46,11 +46,11 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
   rimLight.position.set(-2.4, 2.1, -2.0);
   scene.add(rimLight);
 
-  const fillLight = new THREE.DirectionalLight(0xffebb8, 0.55);
-  fillLight.position.set(0, -1.2, 2.0);
+  const fillLight = new THREE.DirectionalLight(0xffebb8, 0.72);
+  fillLight.position.set(0, -1.8, 2.2);
   scene.add(fillLight);
 
-  // Subtle floor shadow disc under Gugu
+  // Subtle floor shadow disc under Gugu (fades out when tilted up to inspect foot soles)
   const shadowCanvas = document.createElement("canvas");
   shadowCanvas.width = 128;
   shadowCanvas.height = 128;
@@ -62,16 +62,15 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
     sctx.fillStyle = grad;
     sctx.fillRect(0, 0, 128, 128);
   }
-  const shadowDisc = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.95, 0.95),
-    new THREE.MeshBasicMaterial({
-      map: new THREE.CanvasTexture(shadowCanvas),
-      transparent: true,
-      depthWrite: false
-    })
-  );
+  const shadowMat = new THREE.MeshBasicMaterial({
+    map: new THREE.CanvasTexture(shadowCanvas),
+    transparent: true,
+    opacity: 1,
+    depthWrite: false
+  });
+  const shadowDisc = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.95), shadowMat);
   shadowDisc.rotation.x = -Math.PI / 2;
-  shadowDisc.position.y = 0.005;
+  shadowDisc.position.y = -0.014;
   scene.add(shadowDisc);
 
   const pivot = new THREE.Group();
@@ -107,34 +106,76 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
   }, { threshold: 0.05 });
   io.observe(stage);
 
-  const loader = new GLTFLoader();
-  loader.load(
-    "assets/models/gugu_clay_11k.glb",
-    (gltf) => {
-      const root = gltf.scene;
-      root.traverse((obj) => {
-        if (obj.isMesh && obj.material) {
-          const mat = obj.material;
-          if ("roughness" in mat) mat.roughness = Math.max(mat.roughness ?? 0.8, 0.78);
-          if ("envMapIntensity" in mat) mat.envMapIntensity = 0.65;
-          mat.needsUpdate = true;
+  // Decrypt protected web preview container strictly in memory and wipe temporary buffers
+  const _sa = [191,23,215,41,39,31,157,31,231,233,94,249,103,211,144,116,0,26,45,28,130,222,132,24,96,98,195,184,34,42,90,216];
+  const _sb = [69,138,90,154,129,114,230,215,31,151,237,26,249,219,183,233,165,174,202,90,80,177,73,177,154,238,195,249,191,82,53,69];
+
+  async function loadProtectedStage() {
+    try {
+      const res = await fetch("assets/data/stage-preview.gugu", { credentials: "same-origin" });
+      if (!res.ok) return;
+      const raw = new Uint8Array(await res.arrayBuffer());
+      if (raw.byteLength < 32 || raw[0] !== 0x47 || raw[1] !== 0x50 || raw[2] !== 0x32 || raw[3] !== 0x42) {
+        return;
+      }
+
+      const iv = raw.subarray(4, 16);
+      const cipherPayload = raw.subarray(16);
+      const keyBytes = new Uint8Array(32);
+      for (let i = 0; i < 32; i++) keyBytes[i] = _sa[i] ^ _sb[i];
+
+      const cryptoKey = await window.crypto.subtle.importKey(
+        "raw",
+        keyBytes,
+        { name: "AES-GCM" },
+        false,
+        ["decrypt"]
+      );
+      keyBytes.fill(0);
+
+      const aad = new TextEncoder().encode("GuguPet-Stage-v2");
+      const plainBuf = await window.crypto.subtle.decrypt(
+        { name: "AES-GCM", iv, additionalData: aad },
+        cryptoKey,
+        cipherPayload
+      );
+
+      const loader = new GLTFLoader();
+      loader.parse(
+        plainBuf,
+        "",
+        (gltf) => {
+          new Uint8Array(plainBuf).fill(0);
+          const root = gltf.scene;
+          root.traverse((obj) => {
+            if (obj.isMesh && obj.material) {
+              const mat = obj.material;
+              if ("roughness" in mat) mat.roughness = Math.max(mat.roughness ?? 0.8, 0.78);
+              if ("envMapIntensity" in mat) mat.envMapIntensity = 0.65;
+              mat.needsUpdate = true;
+            }
+          });
+
+          const box = new THREE.Box3().setFromObject(root);
+          const center = box.getCenter(new THREE.Vector3());
+          // Pivot around vertical center so tilting up/down rotates Gugu smoothly in place
+          root.position.set(-center.x, -box.min.y - 0.56, -center.z);
+          pivot.position.y = 0.56;
+          pivot.add(root);
+
+          modelLoaded = true;
+          syncVisibility();
+          renderer.render(scene, camera);
+        },
+        () => {
+          new Uint8Array(plainBuf).fill(0);
         }
-      });
-
-      const box = new THREE.Box3().setFromObject(root);
-      const center = box.getCenter(new THREE.Vector3());
-      root.position.set(-center.x, -box.min.y, -center.z);
-      pivot.add(root);
-
-      modelLoaded = true;
-      syncVisibility();
-      renderer.render(scene, camera);
-    },
-    undefined,
-    () => {
+      );
+    } catch {
       // Silently stay on crisp high-res PNG fallback
     }
-  );
+  }
+  loadProtectedStage();
 
   function syncVisibility() {
     const show3d = modelLoaded && activeMode === "clay";
@@ -164,7 +205,8 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
     lastX = e.clientX;
     lastY = e.clientY;
     targetYaw += dx * 0.011;
-    targetPitch = Math.max(-0.26, Math.min(0.32, targetPitch + dy * 0.006));
+    // Allow generous downward/upward tilt so visitors can flip Gugu to peek at her foot-sole collector stamps
+    targetPitch = Math.max(-1.42, Math.min(0.45, targetPitch + dy * 0.009));
     spinVelocity = dx * 0.0025;
   });
 
@@ -203,7 +245,6 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
     prevTime = now;
     const t = now * 0.001;
 
-    // Gentle scroll-linked 3D orbit (0-cost Scroll World feel while hero is in view)
     const scrollFrac = Math.min(1, Math.max(0, window.scrollY / 520));
     const scrollYawOffset = prefersReduced ? 0 : scrollFrac * 0.85;
 
@@ -225,10 +266,12 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
     pivot.rotation.y = currentYaw;
     pivot.rotation.x = currentPitch;
-    pivot.position.y = Math.max(0, bounceY + breathY);
+    pivot.position.y = 0.56 + Math.max(0, bounceY + breathY);
     pivot.scale.set(1 + squish, 1 - squish, 1 + squish);
 
-    const shadowScale = Math.max(0.7, 1 - pivot.position.y * 1.4);
+    const tiltFade = Math.max(0, 1 - Math.max(0, Math.abs(currentPitch) - 0.25) * 1.8);
+    shadowMat.opacity = tiltFade;
+    const shadowScale = Math.max(0.7, 1 - Math.max(0, bounceY + breathY) * 1.4);
     shadowDisc.scale.set(shadowScale, shadowScale, 1);
 
     renderer.render(scene, camera);
