@@ -13,8 +13,31 @@ namespace GuguPet.CursorPet;
 //   - Metallic silver-grey segmented collar with diagonal silver clasp & hanging O-ring
 //   - Plump pear penguin body with egg-shaped white belly, tapered flippers, pointed tail stub & 3-toed orange feet
 // Soft-rasterizer architecture inspired by MIT-licensed PawCursor (miniongk/PawCursor).
-internal sealed partial class BeanGuguModel : IDisposable
+internal sealed partial class BeanGuguModel : IBeanRenderer
 {
+    public const int StyleClay = 0;
+    public const int StyleParametric = 1;
+    public const int StyleCount = 2;
+
+    public static readonly string[] StyleNames =
+    {
+        "混元粘土 3D（低模）",
+        "极简豆豆眼 3D"
+    };
+    public const int AccessoryNone = 0;
+    public const int AccessoryWinterScarf = 1;
+    public const int AccessorySantaHat = 2;
+    public const int AccessorySummerDrink = 3;
+    public const int AccessoryCount = 4;
+
+    public static readonly string[] AccessoryNames =
+    {
+        "无季节装饰",
+        "冬日红围巾",
+        "圣诞帽",
+        "夏日冰饮"
+    };
+
     public const int SkinClassic = 0;
     public const int SkinMoonlight = 1;
     public const int SkinSakura = 2;
@@ -300,7 +323,7 @@ internal sealed partial class BeanGuguModel : IDisposable
         _cookieRadius = 8.5 * BeanEase.Clamp01(_p.CookieAmount);
         if (_cookieRadius > 1.2)
         {
-            _cookiePos = Place(new Vec3(0, 20.5, 19.6));
+            _cookiePos = Place(new Vec3(0, 20.5 + _p.CookieTossHeight, 19.6 - _p.CookieTossHeight * 0.16));
             var cookieAxes = _bodyAxes.Turn(_p.CookieSpin * 0.3, 0.35, _p.CookieSpin);
             Oval(_cookiePos, cookieAxes, _cookieRadius, _cookieRadius * 0.88, _cookieRadius * 0.42, PartCookie);
         }
@@ -936,21 +959,39 @@ internal sealed partial class BeanGuguModel : IDisposable
                 if (bangShadow > 0.01)
                     faceCol = Blend(faceCol, _skinLo, bangShadow * 0.32);
 
-                double blushStrength = BeanEase.Clamp01(_p.Blush + _p.Happy * 0.42);
+                double blushStrength = _p.Deadpan > 0.35
+                    ? 0.0
+                    : BeanEase.Clamp01(_p.Blush + _p.Happy * 0.42 + _p.Laugh * 0.48 + _p.Pout * 0.65 + _p.Whimper * 0.45);
                 if (blushStrength > 0.02)
                 {
-                    double bx = (Math.Abs(tx) - 10.1) / 3.4;
-                    double by = (ty + 7.5) / 1.85;
+                    double blushRx = _p.Pout > 0.35 ? 4.4 : 3.4;
+                    double blushRy = _p.Pout > 0.35 ? 2.8 : 1.85;
+                    double bx = (Math.Abs(tx) - (_p.Pout > 0.35 ? 9.4 : 10.1)) / blushRx;
+                    double by = (ty + 7.4) / blushRy;
                     double bd = bx * bx + by * by;
                     if (bd < 1.0)
                     {
-                        double k = (1.0 - bd) * (1.0 - bd) * blushStrength * 0.56;
+                        double k = (1.0 - bd) * (1.0 - bd) * blushStrength * (_p.Pout > 0.35 ? 0.78 : 0.56);
                         faceCol = Blend(faceCol, _blushColor, k);
                     }
                 }
 
-                // Tiny cute eyebrows just peeking under the bangs
-                if (_p.Dizzy < 0.2 && _p.Squeeze < 0.3 && Math.Abs(ty - 1.2) < 0.75)
+                // Expressive eyebrows peeking below bangs (angry V-brows for Pout, sad / \ for Whimper)
+                if (_p.Pout > 0.35 && Math.Abs(ty - 0.6) < 2.1)
+                {
+                    double browU = Math.Abs(tx) - 6.6;
+                    double targetY = 0.7 + browU * 0.34; // slopes down inward toward nose
+                    if (Math.Abs(browU) < 2.6 && Math.Abs(ty - targetY) < 0.56)
+                        faceCol = _eyeColor;
+                }
+                else if (_p.Whimper > 0.35 && Math.Abs(ty - 0.8) < 2.1)
+                {
+                    double browU = Math.Abs(tx) - 6.6;
+                    double targetY = 1.0 - browU * 0.32; // slopes down outward (sad!)
+                    if (Math.Abs(browU) < 2.4 && Math.Abs(ty - targetY) < 0.50)
+                        faceCol = _eyeColor;
+                }
+                else if (_p.Dizzy < 0.2 && _p.Squeeze < 0.3 && _p.Deadpan < 0.3 && Math.Abs(ty - 1.2) < 0.75)
                 {
                     double browX = Math.Abs(tx) - 6.8;
                     if (Math.Abs(browX) < 1.8 && Math.Abs(ty - (1.3 - browX * browX * 0.06)) < 0.38)
@@ -1025,6 +1066,58 @@ internal sealed partial class BeanGuguModel : IDisposable
 
     private int ShadeBeanEye(double u, double v, bool isRightViewerSide)
     {
+        // 0a. Comical Deadpan Dots (flat matte pure black round dots, zero shine!)
+        if (_p.Deadpan > 0.35)
+        {
+            double d2 = u * u + (v + 0.3) * (v + 0.3);
+            return d2 < 2.25 * 2.25 ? _eyeColor : 0;
+        }
+
+        // 0b. Angry Pouting half-lidded glaring eyes (slanted flat top lid + sclera + iris)
+        if (_p.Pout > 0.35)
+        {
+            double sx = isRightViewerSide ? u : -u;
+            double lidY = 0.35 + sx * 0.26;
+            if (v > lidY)
+            {
+                return Math.Abs(v - lidY) < 0.65 && Math.Abs(u) < 3.1 ? _eyeColor : 0;
+            }
+            double ellP = (u * u) / (3.0 * 3.0) + ((v + 0.8) * (v + 0.8)) / (2.5 * 2.5);
+            if (ellP < 1.0)
+            {
+                if (Math.Abs(v - lidY) < 0.55) return _eyeColor;
+                double id2 = u * u + (v + 0.7) * (v + 0.7);
+                if (id2 < 1.75 * 1.75)
+                    return (u + 0.55) * (u + 0.55) + (v + 0.1) * (v + 0.1) < 0.38 ? Rgb(0xffffff) : _eyeColor;
+                return Rgb(0xfaf8f5);
+            }
+            return 0;
+        }
+
+        // 0c. Teary-Eyed Whimpering (watery shimmering blue-white tear pool + cheek teardrop!)
+        if (_p.Whimper > 0.35)
+        {
+            double rxW = 2.95, ryW = 4.05;
+            double ellW = (u * u) / (rxW * rxW) + (v * v) / (ryW * ryW);
+            if (ellW < 1.0)
+            {
+                double gx = (u + 0.85) / 0.95, gy = (v - 1.25) / 1.15;
+                if (gx * gx + gy * gy < 1.0) return Rgb(0xffffff);
+                if (v < -0.55 + Math.Sin(_p.Phase * 10.0 + u) * 0.28)
+                {
+                    double sh = BeanEase.Ramp(-v, 0.5, 3.6);
+                    return Blend(Rgb(0xa6e1ff), Rgb(0xf2fbff), sh * 0.75);
+                }
+                return _eyeColor;
+            }
+            // Glistening falling tear bead below outer eye corner
+            double dxT = u - (isRightViewerSide ? 1.8 : -1.8);
+            double dyT = v + 4.35;
+            if (dxT * dxT + dyT * dyT * 0.75 < 1.05)
+                return dyT > 0.1 ? Rgb(0xffffff) : Rgb(0xb2e6ff);
+            return 0;
+        }
+
         // 1. Dizzy spiral eyes (@ @)
         if (_p.Dizzy > 0.15)
         {
@@ -1066,12 +1159,12 @@ internal sealed partial class BeanGuguModel : IDisposable
             return 0;
         }
 
-        // 4. Happy curved eyes (^ ^) or sleeping/blinking closed eyes (u u)
-        if (_p.Happy > 0.55 || _p.EyeOpen < 0.22)
+        // 4. Joyful laugh / Happy curved eyes (◠ ◠) or sleeping/blinking closed eyes (◡ ◡)
+        if (_p.Laugh > 0.35 || _p.Happy > 0.55 || _p.EyeOpen < 0.22)
         {
             if (Math.Abs(u) < 3.2)
             {
-                double curveDir = _p.Happy > 0.55 ? 1.0 : -0.75;
+                double curveDir = (_p.Laugh > 0.35 || _p.Happy > 0.55) ? 1.0 : -0.75;
                 double arcY = (1.05 - 2.0 * (u * u) / 10.2) * curveDir;
                 if (Math.Abs(v - arcY) < 0.86)
                     return _eyeColor;
@@ -1101,6 +1194,60 @@ internal sealed partial class BeanGuguModel : IDisposable
 
     private int ShadeMouth(double mx, double my)
     {
+        // 1. Comical Deadpan flat horizontal line (—)
+        if (_p.Deadpan > 0.35)
+            return Math.Abs(mx) < 2.2 && Math.Abs(my) < 0.48 ? _eyeColor : 0;
+
+        // 2. Angry Pouting )( puffed cheek mouth
+        if (_p.Pout > 0.35)
+        {
+            if (Math.Abs(my) < 1.45)
+            {
+                double sideX = Math.Abs(mx) - 1.35;
+                if (Math.Abs(sideX - my * my * 0.28) < 0.48) return _eyeColor;
+            }
+            return Math.Abs(mx) < 0.9 && Math.Abs(my) < 0.40 ? _eyeColor : 0;
+        }
+
+        // 3. Teary Whimpering downturned wavy sad mouth (⌒)
+        if (_p.Whimper > 0.35)
+        {
+            if (Math.Abs(mx) < 2.4)
+            {
+                double arch = 0.65 - 0.14 * mx * mx;
+                if (Math.Abs(my - arch) < 0.62) return _mouthColor;
+                if (Math.Abs(my - arch) < 0.92) return _eyeColor;
+            }
+            return 0;
+        }
+
+        // 4. Legendary '><' cat-smile 'ω' mouth
+        if (_p.Squeeze > 0.35)
+        {
+            if (Math.Abs(mx) < 2.9)
+            {
+                double lobe = Math.Abs(mx) - 1.35;
+                double catY = 0.45 * (lobe * lobe) - 0.45;
+                if (Math.Abs(my - catY) < 0.52) return _eyeColor;
+            }
+            return 0;
+        }
+
+        // 5. Joyful Beaming Laugh wide open 'D' mouth with bright pink tongue
+        if (_p.Laugh > 0.35)
+        {
+            if (my <= 1.0 && Math.Abs(mx) < 2.9)
+            {
+                double d = (mx * mx) / (2.85 * 2.85) + ((my - 0.85) * (my - 0.85)) / (2.7 * 2.7);
+                if (d < 1.0)
+                {
+                    if (d > 0.74 || my > 0.55) return _eyeColor;
+                    return my < -0.55 ? Rgb(0xffa6b0) : _mouthColor;
+                }
+            }
+            return 0;
+        }
+
         if (_p.MouthOpen > 0.12)
         {
             double rx = 1.65 + _p.MouthOpen * 1.15;
@@ -1388,10 +1535,10 @@ internal sealed partial class BeanGuguModel : IDisposable
             }
         }
 
-        bool hasAccents = _p.SlapL > 0.02 || _p.SlapR > 0.02 || _p.SpinnerAlpha > 0.02 ||
-                          _p.SnoozeAlpha > 0.02 || _p.HeartsAlpha > 0.02 || _p.StarsAlpha > 0.02 ||
-                          _p.CallAlpha > 0.02;
-        if (hasAccents)
+        if (_p.PetrifyAmount > 0.02)
+            BeanGuguAccentDrawer.ApplyPetrifyTint(dibPixels, side, _p.PetrifyAmount);
+
+        if (BeanGuguAccentDrawer.HasAnyAccent(_p))
         {
             g.ResetTransform();
             g.TranslateTransform(drawX, drawY);

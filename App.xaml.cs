@@ -19,6 +19,9 @@ public partial class App : System.Windows.Application
     private DshActivityWatcher? _dshActivity;
     private AntigravityActivityWatcher? _antigravityActivity;
     private MusicPlaybackService? _music;
+    private GuguSoundService? _sounds;
+    private PomodoroTimerService? _pomodoro;
+    private string _lastMergedAiState = "idle";
     private CodexActivityState? _lastCodexActivity;
     private CodexActivityState? _lastDshActivity;
     private CodexActivityState? _lastAntigravityActivity;
@@ -42,7 +45,47 @@ public partial class App : System.Windows.Application
             arg.StartsWith("--render-bean-qa=", StringComparison.OrdinalIgnoreCase));
         if (qaArg is not null)
         {
-            GuguPet.CursorPet.BeanGuguOverlayForm.RenderQaContactSheet(qaArg.Split('=', 2)[1]);
+            GuguPet.CursorPet.BeanGuguOverlayForm.RenderQaContactSheet(qaArg.Split('=', 2)[1], GuguPet.CursorPet.BeanGuguModel.StyleParametric);
+            Shutdown(0);
+            return;
+        }
+        var clayQaArg = e.Args.FirstOrDefault(arg =>
+            arg.StartsWith("--render-clay-qa=", StringComparison.OrdinalIgnoreCase));
+        if (clayQaArg is not null)
+        {
+            GuguPet.CursorPet.BeanGuguOverlayForm.RenderQaContactSheet(clayQaArg.Split('=', 2)[1], GuguPet.CursorPet.BeanGuguModel.StyleClay);
+            Shutdown(0);
+            return;
+        }
+        var exprQaArg = e.Args.FirstOrDefault(arg =>
+            arg.StartsWith("--render-expr-qa=", StringComparison.OrdinalIgnoreCase));
+        if (exprQaArg is not null)
+        {
+            GuguPet.CursorPet.BeanGuguOverlayForm.RenderExpressionQaSheet(exprQaArg.Split('=', 2)[1], GuguPet.CursorPet.BeanGuguModel.StyleClay);
+            Shutdown(0);
+            return;
+        }
+        var beanExprQaArg = e.Args.FirstOrDefault(arg =>
+            arg.StartsWith("--render-bean-expr-qa=", StringComparison.OrdinalIgnoreCase));
+        if (beanExprQaArg is not null)
+        {
+            GuguPet.CursorPet.BeanGuguOverlayForm.RenderExpressionQaSheet(beanExprQaArg.Split('=', 2)[1], GuguPet.CursorPet.BeanGuguModel.StyleParametric);
+            Shutdown(0);
+            return;
+        }
+        var classic3dQaArg = e.Args.FirstOrDefault(arg =>
+            arg.StartsWith("--render-classic-3d-qa=", StringComparison.OrdinalIgnoreCase));
+        if (classic3dQaArg is not null)
+        {
+            GuguPet.CursorPet.BeanGuguOverlayForm.RenderClassic3DActionsQaSheet(classic3dQaArg.Split('=', 2)[1], GuguPet.CursorPet.BeanGuguModel.StyleClay);
+            Shutdown(0);
+            return;
+        }
+        var tier2QaArg = e.Args.FirstOrDefault(arg =>
+            arg.StartsWith("--render-tier2-qa=", StringComparison.OrdinalIgnoreCase));
+        if (tier2QaArg is not null)
+        {
+            GuguPet.CursorPet.BeanGuguOverlayForm.RenderTier2QaSheet(tier2QaArg.Split('=', 2)[1], GuguPet.CursorPet.BeanGuguModel.StyleClay);
             Shutdown(0);
             return;
         }
@@ -61,6 +104,9 @@ public partial class App : System.Windows.Application
         Directory.CreateDirectory(AppPaths.DataDirectory);
         _settings = _demoCapture ? new AppSettings() : SettingsStore.Load();
         LocalizationService.Initialize(_settings.Language);
+        _sounds = new GuguSoundService();
+        _sounds.ApplySettings(_settings);
+        _pomodoro = new PomodoroTimerService(_settings.PomodoroFocusMinutes, _settings.PomodoroBreakMinutes);
         _settings.StartWithWindows = StartupManager.IsEnabled();
         SynchronizeCodexStartupIntegration();
         var bubblePreview = e.Args.FirstOrDefault(arg =>
@@ -86,13 +132,77 @@ public partial class App : System.Windows.Application
             DisplaySeconds = _settings.BubbleDisplaySeconds
         };
         var bubbles = new[] { _statusBubble, _dshStatusBubble, _antigravityStatusBubble };
-        foreach (var bubble in bubbles) bubble.SetPeers(bubbles);
+        foreach (var bubble in bubbles)
+        {
+            bubble.SetPeers(bubbles);
+            bubble.SetExternalAnchor(() => _settings.BeanCursorModeEnabled ? _beanOverlay?.GetWpfAnchor() : null);
+        }
+        SyncBubbleSuppression();
         _music = new MusicPlaybackService(state => Dispatcher.BeginInvoke(() =>
         {
+            bool playing = _settings.MusicSyncEnabled && state.IsPlaying;
+            if (_sounds is not null) _sounds.SystemMusicPlaying = playing;
             _controlWindow?.UpdateMusicState(state);
-            _petWindow?.SetMusicPlayback(_settings.MusicSyncEnabled && state.IsPlaying);
+            _petWindow?.SetMusicPlayback(playing);
+            _beanOverlay?.SetMusicPlayback(playing);
         }));
         _controlWindow = new ControlWindow(_petWindow, bubbles, _music, _settings);
+        _controlWindow.UpdateSoundPackStatus(_sounds.Summary, _sounds.VoicePackEnabled);
+        _controlWindow.SoundSettingsChanged += (_, _) => SyncSoundSettings();
+        _controlWindow.SoundPreviewRequested += (_, _) =>
+        {
+            if (_sounds is null) return;
+            var played = _sounds.PlayPreview();
+            _controlWindow.UpdateSoundPackStatus(_sounds.Summary, _sounds.VoicePackEnabled, played ? _sounds.LastPlayedClipName : null);
+        };
+        _controlWindow.ReloadSoundsRequested += (_, _) =>
+        {
+            if (_sounds is null) return;
+            var summary = _sounds.Reload();
+            var played = _sounds.PlayPreview();
+            _controlWindow.UpdateSoundPackStatus(summary, _sounds.VoicePackEnabled, played ? _sounds.LastPlayedClipName : null);
+        };
+        _controlWindow.UpdatePomodoro(_pomodoro.Current);
+        _controlWindow.PomodoroStartFocusRequested += (_, _) => _pomodoro?.StartFocus();
+        _controlWindow.PomodoroStartBreakRequested += (_, _) => _pomodoro?.StartBreak();
+        _controlWindow.PomodoroPauseRequested += (_, _) => _pomodoro?.TogglePause();
+        _controlWindow.PomodoroResetRequested += (_, _) => _pomodoro?.Reset();
+        _controlWindow.PomodoroDurationChanged += (_, d) => _pomodoro?.Configure(d.FocusMinutes, d.BreakMinutes);
+        _pomodoro.Changed += snap => Dispatcher.BeginInvoke(() =>
+        {
+            _controlWindow?.UpdatePomodoro(snap);
+            _tray?.UpdatePomodoroStatus(snap);
+            _beanOverlay?.SetPomodoroDisplay(snap.IsActive ? snap.RemainingText : null, snap.Phase == PomodoroPhase.Break);
+        });
+        _pomodoro.PhaseCompleted += (completedPhase, totalCount) => Dispatcher.BeginInvoke(() =>
+        {
+            _sounds?.Play("pomodoro_done");
+            if (completedPhase == PomodoroPhase.Focus)
+            {
+                if (_settings.BeanCursorModeEnabled) _beanOverlay?.TriggerDemoAction("celebrate-fireworks");
+                else _petWindow?.PlayTransient("celebrate-cheer", autoClear: true);
+                _statusBubble?.ShowNotice(
+                    LocalizationService.T("番茄钟完成！"),
+                    LocalizationService.F("已完成第 {0} 个专注周期，进入 {1} 分钟休息～", totalCount, _pomodoro?.Current.BreakMinutes ?? 5));
+            }
+            else
+            {
+                if (_settings.BeanCursorModeEnabled) _beanOverlay?.TriggerDemoAction("waving");
+                else _petWindow?.PlayTransient("waving", autoClear: true);
+                _statusBubble?.ShowNotice(
+                    LocalizationService.T("休息时间结束"),
+                    LocalizationService.T("精力恢复好啦，随时可以开始下一轮专注！"));
+            }
+        });
+        _petWindow.ActionSoundRequested += soundKey =>
+        {
+            if (!_settings.BeanCursorModeEnabled && _petWindow.IsVisible && _sounds is not null)
+            {
+                if (soundKey == "sleep_breath" && !_sounds.HasEvent("sleep_breath"))
+                    soundKey = "sleep_snore";
+                _sounds.Play(soundKey);
+            }
+        };
         _petWindow.OpenControlsRequested += (_, _) => _controlWindow.ShowAndActivate();
         _petWindow.NewCodexTaskRequested += (_, _) =>
         {
@@ -130,7 +240,12 @@ public partial class App : System.Windows.Application
         _controlWindow.MusicSyncChanged += async (_, enabled) =>
         {
             _settings.MusicSyncEnabled = enabled;
-            if (!enabled) _petWindow.SetMusicPlayback(false);
+            if (!enabled)
+            {
+                if (_sounds is not null) _sounds.SystemMusicPlaying = false;
+                _petWindow.SetMusicPlayback(false);
+                _beanOverlay?.SetMusicPlayback(false);
+            }
             await _music.SetEnabledAsync(enabled);
             QueueSave();
         };
@@ -142,19 +257,57 @@ public partial class App : System.Windows.Application
         };
 
         _controlWindow.BeanCursorModeChanged += (_, enabled) => SetBeanCursorMode(enabled);
+        _controlWindow.BeanFollowCursorChanged += (_, enabled) => SetBeanFollowCursor(enabled);
         _controlWindow.BeanSettingsChanged += (_, _) => SyncBeanOverlaySettings();
         _controlWindow.BeanDemoActionRequested += (_, action) =>
         {
             if (!_settings.BeanCursorModeEnabled) SetBeanCursorMode(true);
             _beanOverlay?.TriggerDemoAction(action);
         };
-        _beanOverlay = new GuguPet.CursorPet.BeanGuguOverlayForm();
+        _controlWindow.PetActionRequested += (_, action) =>
+        {
+            if (_settings.BeanCursorModeEnabled)
+                _beanOverlay?.TriggerDemoAction(action);
+        };
+        _controlWindow.PetStateRequested += (_, state) =>
+        {
+            if (_settings.BeanCursorModeEnabled)
+                _beanOverlay?.SetAiState(state);
+        };
+        _beanOverlay = new GuguPet.CursorPet.BeanGuguOverlayForm(_sounds);
+        _beanOverlay.SetInitialSavedPosition(_settings.Left, _settings.Top);
         _beanOverlay.ToggleControlPanelRequested += (_, _) => Dispatcher.BeginInvoke(() =>
         {
             if (_controlWindow is null) return;
             if (_controlWindow.IsVisible) _controlWindow.Hide();
             else _controlWindow.ShowAndActivate();
         });
+        _beanOverlay.NewCodexTaskRequested += (_, _) => Dispatcher.BeginInvoke(() =>
+        {
+            CodexWindowActivator.ActivateOrLaunch();
+            _statusBubble?.ShowNotice(
+                LocalizationService.T("新建 Codex 任务"),
+                LocalizationService.T("Codex 已打开，请在侧边栏选择“新建任务”。"));
+        });
+        _beanOverlay.OpenDshRequested += (_, _) => Dispatcher.BeginInvoke(() =>
+        {
+            if (!DshWindowActivator.ActivateOrLaunch())
+                _dshStatusBubble?.ShowNotice(
+                    LocalizationService.T("未找到 DSH 启动入口"),
+                    LocalizationService.T("请先创建桌面快捷方式“咕嘎 DSH”，或把 DSH 放在咕嘎目录中。"));
+        });
+        _beanOverlay.OpenAntigravityRequested += (_, _) => Dispatcher.BeginInvoke(() =>
+        {
+            if (!AntigravityWindowActivator.ActivateOrLaunch())
+                _antigravityStatusBubble?.ShowNotice(
+                    LocalizationService.T("未找到 Antigravity 启动入口"),
+                    LocalizationService.T("请先安装 Antigravity，或检查其安装位置。"));
+        });
+        _beanOverlay.PomodoroToggleRequested += (_, _) => Dispatcher.BeginInvoke(() => _pomodoro?.ToggleQuick());
+        _beanOverlay.FilesDropped += files => Dispatcher.BeginInvoke(() => PrepareFilesForCodex(files));
+        _beanOverlay.FollowCursorToggledRequested += (_, enabled) => Dispatcher.BeginInvoke(() => SetBeanFollowCursor(enabled));
+        _beanOverlay.AnchorMoved += (_, _) => Dispatcher.BeginInvoke(RefreshAllBubbles);
+        _beanOverlay.PositionChanged += (_, _) => Dispatcher.BeginInvoke(QueueSave);
         SyncBeanOverlaySettings();
 
         _saveTimer.Tick += (_, _) =>
@@ -167,20 +320,23 @@ public partial class App : System.Windows.Application
             () => Dispatcher.Invoke(_controlWindow.ShowAndActivate),
             () => Dispatcher.Invoke(() =>
             {
-                if (_settings.BeanCursorModeEnabled) _beanOverlay?.TriggerDemoAction("call");
+                if (_settings.BeanCursorModeEnabled) _beanOverlay?.TriggerDemoAction("cookie");
                 else _petWindow.PlayTransient("cookie", autoClear: true);
             }),
+            () => Dispatcher.Invoke(() => _pomodoro?.ToggleQuick()),
             enabled => Dispatcher.Invoke(() => SetBeanCursorMode(enabled)),
-            paused => Dispatcher.Invoke(() => _beanOverlay?.SetPaused(paused)),
+            enabled => Dispatcher.Invoke(() => SetBeanFollowCursor(enabled)),
             enabled => Dispatcher.Invoke(() =>
             {
                 _petWindow.AutoRoam = enabled;
                 _controlWindow.SetAutoRoam(enabled);
+                SyncBeanOverlaySettings();
                 QueueSave();
             }),
             enabled => Dispatcher.Invoke(() => SetStartup(enabled)),
             () => Dispatcher.Invoke(ExitApplication),
             _settings.BeanCursorModeEnabled,
+            _settings.BeanFollowCursorEnabled,
             _settings.AutoRoam,
             _settings.StartWithWindows);
 
@@ -253,6 +409,20 @@ public partial class App : System.Windows.Application
         _controlWindow.UpdateCodexStatus(state);
         if (!_controlWindow.CodexSyncEnabled) return;
 
+        if (!string.Equals(state.State, _lastMergedAiState, StringComparison.OrdinalIgnoreCase))
+        {
+            _lastMergedAiState = state.State;
+            if (!_demoCapture)
+            {
+                switch (state.State.ToLowerInvariant())
+                {
+                    case "review": _sounds?.Play("task_complete"); break;
+                    case "waiting": _sounds?.Play("task_waiting"); break;
+                    case "interrupted": _sounds?.Play("task_interrupted"); break;
+                    case "failed": _sounds?.Play("task_failed"); break;
+                }
+            }
+        }
         _petWindow.SetBaseState(state.State);
         _beanOverlay?.SetAiState(state.State);
         if (state.State == "running")
@@ -264,9 +434,10 @@ public partial class App : System.Windows.Application
                 _ => _statusBubble
             };
             if (activeBubble is null || !activeBubble.IsVisible) return;
-            _petWindow.AcknowledgeProgress(
-                activeBubble.Left + activeBubble.ActualWidth / 2,
-                activeBubble.Top + activeBubble.ActualHeight / 2);
+            var bx = activeBubble.Left + activeBubble.ActualWidth / 2;
+            var by = activeBubble.Top + activeBubble.ActualHeight / 2;
+            _petWindow.AcknowledgeProgress(bx, by);
+            _beanOverlay?.AcknowledgeProgress(bx, by);
         }
     }
 
@@ -345,6 +516,7 @@ public partial class App : System.Windows.Application
     private void ShowMainWindows(bool showControl, bool playWave)
     {
         if (_petWindow is null || _controlWindow is null || _statusBubble is null || _dshStatusBubble is null) return;
+        SyncBubbleSuppression();
         if (_settings.BeanCursorModeEnabled && !_demoCapture)
         {
             if (_petWindow.IsVisible) _petWindow.Hide();
@@ -357,7 +529,7 @@ public partial class App : System.Windows.Application
             if (_lastDshActivity is not null) _dshStatusBubble.UpdateActivity(_lastDshActivity);
             if (_lastAntigravityActivity is not null) _antigravityStatusBubble?.UpdateActivity(_lastAntigravityActivity);
             if (showControl) _controlWindow.ShowAndActivate();
-            if (playWave) _beanOverlay?.TriggerDemoAction("call");
+            if (playWave) _beanOverlay?.TriggerDemoAction("waving");
             return;
         }
         _beanOverlay?.SetActive(false);
@@ -395,22 +567,79 @@ public partial class App : System.Windows.Application
             _dshStatusBubble.Owner = _petWindow;
             if (_antigravityStatusBubble is not null) _antigravityStatusBubble.Owner = _petWindow;
         }
+        SyncBubbleSuppression();
         _statusBubble.RefreshPosition();
         _dshStatusBubble.RefreshPosition();
         _antigravityStatusBubble?.RefreshPosition();
         QueueSave();
     }
 
+    private void SetBeanFollowCursor(bool enabled)
+    {
+        _settings.BeanFollowCursorEnabled = enabled;
+        _controlWindow?.SetBeanFollowCursor(enabled);
+        _tray?.SetFollowCursor(enabled);
+        SyncBeanOverlaySettings();
+        SyncBubbleSuppression();
+        RefreshAllBubbles();
+        QueueSave();
+    }
+
+    private void SyncBubbleSuppression()
+    {
+        var suppressed = !_demoCapture && _settings.BeanCursorModeEnabled && _settings.BeanFollowCursorEnabled;
+        if (_statusBubble is not null) _statusBubble.Suppressed = suppressed;
+        if (_dshStatusBubble is not null) _dshStatusBubble.Suppressed = suppressed;
+        if (_antigravityStatusBubble is not null) _antigravityStatusBubble.Suppressed = suppressed;
+    }
+
+    private void RefreshAllBubbles()
+    {
+        _statusBubble?.RefreshPosition();
+        _dshStatusBubble?.RefreshPosition();
+        _antigravityStatusBubble?.RefreshPosition();
+    }
+
+    private void SyncSoundSettings()
+    {
+        if (_sounds is null || _controlWindow is null) return;
+        _sounds.Enabled = _controlWindow.SoundEnabled;
+        _sounds.VoicePackEnabled = _controlWindow.VoicePackEnabled;
+        _sounds.Volume = _controlWindow.BeanSoundVolume;
+        _sounds.InteractionEnabled = _controlWindow.SoundInteractionEnabled;
+        _sounds.AiAlertsEnabled = _controlWindow.SoundAiAlertsEnabled;
+        _sounds.RestMusicEnabled = _controlWindow.SoundRestMusicEnabled;
+        _controlWindow.UpdateSoundPackStatus(_sounds.Summary, _sounds.VoicePackEnabled);
+    }
+
     private void SyncBeanOverlaySettings()
     {
-        if (_beanOverlay is null || _controlWindow is null) return;
-        _beanOverlay.ApplySettings(
-            _controlWindow.BeanSkin,
-            _controlWindow.BeanSize,
-            _controlWindow.BeanSoundVolume,
-            _controlWindow.BeanCookieDragEnabled,
-            _controlWindow.BeanHideFromCapture,
-            _controlWindow.BeanCursorToy);
+        if (_beanOverlay is null || _controlWindow is null || _petWindow is null) return;
+        _beanOverlay.ApplyConfig(new GuguPet.CursorPet.BeanOverlayConfig
+        {
+            FollowCursor = _controlWindow.BeanFollowCursorEnabled,
+            ModelStyle = _controlWindow.BeanModelStyle,
+            Skin = _controlWindow.BeanSkin,
+            PetWidth = _petWindow.Width,
+            Opacity = _petWindow.Opacity,
+            AnimationSpeed = _petWindow.AnimationSpeed,
+            StayOnTop = _petWindow.StayOnTop,
+            ReducedMotion = _petWindow.ReducedMotion,
+            GazeEnabled = _petWindow.GazeEnabled,
+            GazeHoldSeconds = _petWindow.GazeHoldSeconds,
+            AutoIdleActions = _petWindow.AutoIdleActions,
+            IdleActionIntervalSeconds = _petWindow.IdleActionIntervalSeconds,
+            AutoRoam = _petWindow.AutoRoam,
+            RoamSpeed = _petWindow.RoamSpeed,
+            ChaseFastCursor = _petWindow.ChaseFastCursor,
+            EdgeActionsEnabled = _petWindow.EdgeActionsEnabled,
+            WindowEdgePerchEnabled = _controlWindow.WindowEdgePerchEnabled,
+            Accessory = _controlWindow.BeanAccessory,
+            SoundVolume = _controlWindow.BeanSoundVolume,
+            CookieDragEnabled = _controlWindow.BeanCookieDragEnabled,
+            HideFromCapture = _controlWindow.BeanHideFromCapture,
+            CursorToy = _controlWindow.BeanCursorToy
+        });
     }
 
     private void ScheduleBubblePreview(string requestedState)
@@ -684,8 +913,16 @@ public partial class App : System.Windows.Application
     {
         if (_demoCapture) return;
         if (_petWindow is null || _controlWindow is null || _statusBubble is null) return;
-        _settings.Left = _petWindow.Left;
-        _settings.Top = _petWindow.Top;
+        if (_settings.BeanCursorModeEnabled && !_settings.BeanFollowCursorEnabled && _beanOverlay?.GetSavedWpfTopLeft() is var pos3d && pos3d.HasValue)
+        {
+            _settings.Left = pos3d.Value.Left;
+            _settings.Top = pos3d.Value.Top;
+        }
+        else
+        {
+            _settings.Left = _petWindow.Left;
+            _settings.Top = _petWindow.Top;
+        }
         _settings.PetWidth = _petWindow.Width;
         _settings.Opacity = _petWindow.Opacity;
         _settings.AnimationSpeed = _petWindow.AnimationSpeed;
@@ -699,6 +936,9 @@ public partial class App : System.Windows.Application
         _settings.RoamSpeed = _petWindow.RoamSpeed;
         _settings.ChaseFastCursor = _petWindow.ChaseFastCursor;
         _settings.EdgeActionsEnabled = _petWindow.EdgeActionsEnabled;
+        _settings.WindowEdgePerchEnabled = _controlWindow.WindowEdgePerchEnabled;
+        _settings.PomodoroFocusMinutes = _controlWindow.PomodoroFocusMinutes;
+        _settings.PomodoroBreakMinutes = _controlWindow.PomodoroBreakMinutes;
         _settings.MusicSyncEnabled = _controlWindow.MusicSyncEnabled;
         _settings.CodexSyncEnabled = _controlWindow.CodexSyncEnabled;
         _settings.AntigravitySyncEnabled = _controlWindow.AntigravitySyncEnabled;
@@ -709,12 +949,19 @@ public partial class App : System.Windows.Application
         _settings.AutoUpdateEnabled = _controlWindow.AutoUpdateEnabled;
         _settings.Language = _controlWindow.SelectedLanguage;
         _settings.BeanCursorModeEnabled = _controlWindow.BeanCursorModeEnabled;
+        _settings.BeanFollowCursorEnabled = _controlWindow.BeanFollowCursorEnabled;
+        _settings.BeanModelStyle = _controlWindow.BeanModelStyle;
         _settings.BeanSkin = _controlWindow.BeanSkin;
-        _settings.BeanSize = _controlWindow.BeanSize;
+        _settings.SoundEnabled = _controlWindow.SoundEnabled;
+        _settings.VoicePackEnabled = _controlWindow.VoicePackEnabled;
         _settings.BeanSoundVolume = _controlWindow.BeanSoundVolume;
+        _settings.SoundInteractionEnabled = _controlWindow.SoundInteractionEnabled;
+        _settings.SoundAiAlertsEnabled = _controlWindow.SoundAiAlertsEnabled;
+        _settings.SoundRestMusicEnabled = _controlWindow.SoundRestMusicEnabled;
         _settings.BeanCookieDragEnabled = _controlWindow.BeanCookieDragEnabled;
         _settings.BeanHideFromCapture = _controlWindow.BeanHideFromCapture;
         _settings.BeanCursorToy = _controlWindow.BeanCursorToy;
+        _settings.BeanAccessory = _controlWindow.BeanAccessory;
         try { SettingsStore.Save(_settings); }
         catch (IOException) { }
         catch (UnauthorizedAccessException) { }
@@ -733,6 +980,8 @@ public partial class App : System.Windows.Application
         _dshActivity?.Dispose();
         _antigravityActivity?.Dispose();
         _music?.Dispose();
+        _pomodoro?.Dispose();
+        _sounds?.Dispose();
         _tray?.Dispose();
         _beanOverlay?.Dispose();
         GuguPet.CursorPet.GuguCursorToys.Restore();

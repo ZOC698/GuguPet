@@ -27,7 +27,12 @@
     <Resource Include="Assets\gugu-icon-cutout.png" />
     <Resource Include="Assets\pet.json" />
     <Resource Include="Assets\startup-peephole.png" />
+    <EmbeddedResource Include="Assets\gugu_clay_11k.glb" LogicalName="GuguPet.Assets.gugu_clay_11k.glb" />
     <Content Include="Locales\*.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+    <Content Include="Assets\sounds\*.wav;Assets\sounds\pack.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
     </Content>

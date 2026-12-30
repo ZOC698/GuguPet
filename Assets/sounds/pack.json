@@ -1,0 +1,27 @@
+{
+  "name": "Gugu Custom Pure Voice Pack v2.1 (39 Picks)",
+  "author": "GuguPet",
+  "version": "2.1.0",
+  "license": "MIT",
+  "sampleRate": 44100,
+  "defaultGainDb": 0.0,
+  "overrides": {
+    "sleep_snore": {
+      "gainDb": 0.0
+    }
+  },
+  "counts": {
+    "task_complete": 7,
+    "roll": 15,
+    "dizzy": 4,
+    "pomodoro_done": 10,
+    "sleep_snore": 3
+  },
+  "engines": {
+    "omni": 11,
+    "cv3": 12,
+    "q3": 14,
+    "gsv": 2
+  },
+  "notes": "User hand-picked 39 pure onomatopoeia clips across all 4 local models (natural speed preserved, -17.0/-24.5 LUFS, TP <= -4.5 dBFS, <5ms lead, zero synthetic SFX)."
+}

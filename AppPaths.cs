@@ -12,6 +12,8 @@ public static class AppPaths
 
     public static string UpdatesDirectory => Path.Combine(DataDirectory, "updates");
 
+    public static string SoundsDirectory => Path.Combine(DataDirectory, "sounds");
+
     public static string LauncherDirectory => Path.Combine(DataDirectory, "Launcher");
 
     public static string LauncherExecutablePath => Path.Combine(

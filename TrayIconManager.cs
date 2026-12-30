@@ -7,7 +7,8 @@ public sealed class TrayIconManager : IDisposable
 {
     private readonly NotifyIcon _icon;
     private readonly ToolStripMenuItem _beanModeItem;
-    private readonly ToolStripMenuItem _beanPauseItem;
+    private readonly ToolStripMenuItem _followCursorItem;
+    private readonly ToolStripMenuItem _pomodoroItem;
     private readonly ToolStripMenuItem _roamItem;
     private readonly ToolStripMenuItem _startupItem;
     private bool _suppressEvents;
@@ -15,12 +16,14 @@ public sealed class TrayIconManager : IDisposable
     public TrayIconManager(
         Action openControls,
         Action feedCookie,
+        Action togglePomodoro,
         Action<bool> setBeanCursorMode,
-        Action<bool> setBeanPaused,
+        Action<bool> setFollowCursor,
         Action<bool> setRoaming,
         Action<bool> setStartup,
         Action exit,
         bool beanCursorMode,
+        bool followCursor,
         bool roaming,
         bool startup)
     {
@@ -28,32 +31,35 @@ public sealed class TrayIconManager : IDisposable
         menu.Items.Add(LocalizationService.T("打开控制台 (Alt+P)"), null, (_, _) => openControls());
         menu.Items.Add(new ToolStripSeparator());
 
-        _beanModeItem = new ToolStripMenuItem(LocalizationService.T("3D 豆豆眼光标模式"))
+        _beanModeItem = new ToolStripMenuItem(LocalizationService.T("启用 3D 桌宠"))
         {
             Checked = beanCursorMode,
             CheckOnClick = true
         };
-        _beanPauseItem = new ToolStripMenuItem(LocalizationService.T("暂停 3D 光标伴行"))
+        _followCursorItem = new ToolStripMenuItem(LocalizationService.T("持续跟随光标（点击穿透）"))
         {
-            Checked = false,
+            Checked = followCursor,
             CheckOnClick = true,
             Enabled = beanCursorMode
         };
         _beanModeItem.CheckedChanged += (_, _) =>
         {
             if (_suppressEvents) return;
-            _beanPauseItem.Enabled = _beanModeItem.Checked;
+            _followCursorItem.Enabled = _beanModeItem.Checked;
             setBeanCursorMode(_beanModeItem.Checked);
         };
         menu.Items.Add(_beanModeItem);
-        _beanPauseItem.CheckedChanged += (_, _) =>
+        _followCursorItem.CheckedChanged += (_, _) =>
         {
             if (_suppressEvents) return;
-            setBeanPaused(_beanPauseItem.Checked);
+            setFollowCursor(_followCursorItem.Checked);
         };
-        menu.Items.Add(_beanPauseItem);
+        menu.Items.Add(_followCursorItem);
 
         menu.Items.Add(new ToolStripSeparator());
+        _pomodoroItem = new ToolStripMenuItem(LocalizationService.T("开始 / 暂停番茄钟"));
+        _pomodoroItem.Click += (_, _) => togglePomodoro();
+        menu.Items.Add(_pomodoroItem);
         menu.Items.Add(LocalizationService.T("投喂饼干"), null, (_, _) => feedCookie());
         _roamItem = new ToolStripMenuItem(LocalizationService.T("桌面随机走动")) { Checked = roaming, CheckOnClick = true };
         _roamItem.CheckedChanged += (_, _) =>
@@ -80,19 +86,41 @@ public sealed class TrayIconManager : IDisposable
         _icon.DoubleClick += (_, _) => openControls();
     }
 
+    public void UpdatePomodoroStatus(PomodoroSnapshot snap)
+    {
+        if (!snap.IsActive)
+        {
+            _pomodoroItem.Text = LocalizationService.T("开始 / 暂停番茄钟");
+            SetTooltip(LocalizationService.T("咕嘎桌宠"));
+            return;
+        }
+        var phase = snap.Phase == PomodoroPhase.Break
+            ? LocalizationService.T("休息中")
+            : snap.IsPaused
+                ? LocalizationService.T("已暂停")
+                : LocalizationService.T("专注中");
+        _pomodoroItem.Text = LocalizationService.F("番茄钟 {0}（{1}）", snap.RemainingText, phase);
+        SetTooltip(LocalizationService.F("咕嘎桌宠 · {0} {1}", phase, snap.RemainingText));
+    }
+
+    private void SetTooltip(string text)
+    {
+        // WinForms NotifyIcon.Text enforces a strict 63-character maximum.
+        _icon.Text = text.Length <= 63 ? text : text[..63];
+    }
+
     public void SetBeanCursorMode(bool value)
     {
         _suppressEvents = true;
         if (_beanModeItem.Checked != value) _beanModeItem.Checked = value;
-        _beanPauseItem.Enabled = value;
-        if (!value) _beanPauseItem.Checked = false;
+        _followCursorItem.Enabled = value;
         _suppressEvents = false;
     }
 
-    public void SetBeanPaused(bool value)
+    public void SetFollowCursor(bool value)
     {
         _suppressEvents = true;
-        if (_beanPauseItem.Checked != value) _beanPauseItem.Checked = value;
+        if (_followCursorItem.Checked != value) _followCursorItem.Checked = value;
         _suppressEvents = false;
     }
 

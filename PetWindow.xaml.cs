@@ -93,6 +93,9 @@ public partial class PetWindow : Window
     public event EventHandler? OpenAntigravityRequested;
     public event Action<IReadOnlyList<string>>? FilesDropped;
     public event EventHandler? SettingsChanged;
+    public event Action<string>? ActionSoundRequested;
+    private readonly Stopwatch _sleepSoundClock = new();
+    private double _nextSleepSoundSeconds = 3.0;
     public PetWindow()
     {
         InitializeComponent();
@@ -376,7 +379,35 @@ public partial class PetWindow : Window
             _autoClearTransient == autoClear) return;
         _transientState = state;
         _autoClearTransient = autoClear;
+        EmitActionSound(state);
         RestartAnimation();
+    }
+
+    private void EmitActionSound(string state)
+    {
+        if (string.IsNullOrWhiteSpace(state)) return;
+        switch (state.ToLowerInvariant())
+        {
+            case "head-pat": ActionSoundRequested?.Invoke("head_pat"); break;
+            case "belly-poke": ActionSoundRequested?.Invoke("belly_poke"); break;
+            case "cookie": ActionSoundRequested?.Invoke("cookie_eat"); break;
+            case "jumping": ActionSoundRequested?.Invoke("jump"); break;
+            case "waving": ActionSoundRequested?.Invoke("guga_call"); break;
+            case "stretch":
+            case "drink": ActionSoundRequested?.Invoke("stretch_yawn"); break;
+            case "guitar": ActionSoundRequested?.Invoke("music_guitar"); break;
+            case "drums": ActionSoundRequested?.Invoke("music_drums"); break;
+            case "needs-input": ActionSoundRequested?.Invoke("task_waiting"); break;
+            case "celebrate-cheer":
+            case "celebrate-clap":
+            case "celebrate-dance": ActionSoundRequested?.Invoke("task_complete"); break;
+            case "sleep-side":
+            case "sleep-prone":
+            case "sleep-supine":
+                _sleepSoundClock.Restart();
+                _nextSleepSoundSeconds = 2.0 + _random.NextDouble() * 1.5;
+                break;
+        }
     }
 
     public void ClearTransient()
@@ -473,6 +504,26 @@ public partial class PetWindow : Window
 
         if (_edgeActionStage is EdgeActionStage.Peek or EdgeActionStage.Rest)
             AdvanceEdgeAction();
+
+        var activePose = CurrentState;
+        if (activePose is "sleep-side" or "sleep-prone" or "sleep-supine")
+        {
+            if (!_sleepSoundClock.IsRunning)
+            {
+                _sleepSoundClock.Restart();
+                _nextSleepSoundSeconds = 2.0 + _random.NextDouble() * 1.5;
+            }
+            else if (_sleepSoundClock.Elapsed.TotalSeconds >= _nextSleepSoundSeconds)
+            {
+                _sleepSoundClock.Restart();
+                _nextSleepSoundSeconds = 12.5 + _random.NextDouble() * 7.5;
+                ActionSoundRequested?.Invoke(_random.Next(100) < 28 ? "sleep_snore" : "sleep_breath");
+            }
+        }
+        else if (_sleepSoundClock.IsRunning)
+        {
+            _sleepSoundClock.Reset();
+        }
 
         if (_baseState.Equals("running", StringComparison.OrdinalIgnoreCase) && _transientState is null &&
             _thinkingClock.Elapsed.TotalSeconds >= _nextThinkingChangeSeconds)
@@ -638,6 +689,7 @@ public partial class PetWindow : Window
             _dragging = true;
             _dragUsesExpressivePose = _random.Next(2) == 0;
             _dragAnimationState = DragAnimationState("held");
+            ActionSoundRequested?.Invoke("pet_drag");
         }
         Left = _dragStartLeft + dx;
         Top = _dragStartTop + dy;
@@ -684,9 +736,13 @@ public partial class PetWindow : Window
         {
             var speed = Math.Sqrt(_dragVelocityX * _dragVelocityX + _dragVelocityY * _dragVelocityY);
             if (speed >= 80)
+            {
+                ActionSoundRequested?.Invoke("jump");
                 StartInertia();
+            }
             else
             {
+                ActionSoundRequested?.Invoke("land");
                 ConstrainToCurrentDisplay();
                 ClearTransient();
             }
@@ -700,6 +756,10 @@ public partial class PetWindow : Window
             // The belly reaction is deliberately double-click-only so ordinary
             // clicks and drag starts do not keep interrupting Codex states.
             PlayTransient("belly-poke", autoClear: true);
+        }
+        else
+        {
+            ActionSoundRequested?.Invoke("click_pat");
         }
         e.Handled = true;
     }
@@ -745,6 +805,7 @@ public partial class PetWindow : Window
         _transientState = _dragVelocityX >= 0 ? "running-right" : "running-left";
         _autoClearTransient = false;
         _inertiaStepClock.Restart();
+        ActionSoundRequested?.Invoke("jump");
         RestartAnimation();
     }
 
@@ -778,6 +839,7 @@ public partial class PetWindow : Window
         if (!_inertial) return;
         _inertial = false;
         _inertiaStepClock.Reset();
+        if (restartAnimation) ActionSoundRequested?.Invoke("land");
         _dragVelocityX = 0;
         _dragVelocityY = 0;
         _transientState = null;

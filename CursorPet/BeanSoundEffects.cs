@@ -34,8 +34,45 @@ internal sealed class BeanSoundEffects : IDisposable
 
     private void BuildRawClips()
     {
+        foreach (var (k, v) in BuildProceduralClipsByLegacyName())
+            _rawClips[k] = v;
+    }
+
+    internal static Dictionary<string, byte[]> BuildProceduralFallbackClips()
+    {
+        var raw = BuildProceduralClipsByLegacyName();
+        return new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["guga_call"] = raw["guga"],
+            ["click_pat"] = raw["pat"],
+            ["click_tap"] = raw["tap"],
+            ["click_both"] = raw["both"],
+            ["drag_cookie"] = raw["cookie"],
+            ["pet_drag"] = raw["pickup"],
+            ["roll"] = raw["roll"],
+            ["head_pat"] = raw["happy"],
+            ["belly_poke"] = raw["poke"],
+            ["jump"] = raw["jump"],
+            ["land"] = raw["land"],
+            ["angry_pout"] = raw["pout"],
+            ["stretch_yawn"] = raw["stretch"],
+            ["task_complete"] = raw["happy"],
+            ["task_waiting"] = raw["waiting"],
+            ["task_interrupted"] = raw["interrupted"],
+            ["task_failed"] = raw["failed"],
+            ["pomodoro_done"] = raw["pomodoro"],
+            ["dizzy"] = raw["dizzy"],
+            ["cookie_eat"] = raw["cookie"],
+            ["music_guitar"] = raw["guitar"],
+            ["music_drums"] = raw["drums"]
+        };
+    }
+
+    private static Dictionary<string, byte[]> BuildProceduralClipsByLegacyName()
+    {
+        var clips = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
         // 1. "guga": playful two-syllable cute penguin chirp ("gu-ga!")
-        _rawClips["guga"] = Synthesize(0.32, (t, dur) =>
+        clips["guga"] = Synthesize(0.32, (t, dur) =>
         {
             double s1 = t < 0.13 ? Env(t, 0.015, 0.13) * Chirp(t, 520, 680, 0.13) : 0;
             double t2 = t - 0.145;
@@ -44,7 +81,7 @@ internal sealed class BeanSoundEffects : IDisposable
         });
 
         // 2. "pat": soft plush flipper slap (left click)
-        _rawClips["pat"] = Synthesize(0.095, (t, dur) =>
+        clips["pat"] = Synthesize(0.095, (t, dur) =>
         {
             double e = Math.Exp(-t * 42.0) * Math.Min(1.0, t / 0.004);
             double freq = 260 + 190 * Math.Exp(-t * 35.0);
@@ -52,7 +89,7 @@ internal sealed class BeanSoundEffects : IDisposable
         });
 
         // 3. "tap": slightly brighter right flipper tap (right click)
-        _rawClips["tap"] = Synthesize(0.095, (t, dur) =>
+        clips["tap"] = Synthesize(0.095, (t, dur) =>
         {
             double e = Math.Exp(-t * 44.0) * Math.Min(1.0, t / 0.004);
             double freq = 340 + 230 * Math.Exp(-t * 38.0);
@@ -60,7 +97,7 @@ internal sealed class BeanSoundEffects : IDisposable
         });
 
         // 4. "both": cheerful double-flipper clap (middle click)
-        _rawClips["both"] = Synthesize(0.14, (t, dur) =>
+        clips["both"] = Synthesize(0.14, (t, dur) =>
         {
             double e1 = Math.Exp(-t * 34.0) * Math.Min(1.0, t / 0.004);
             double t2 = t - 0.032;
@@ -71,7 +108,7 @@ internal sealed class BeanSoundEffects : IDisposable
         });
 
         // 5. "roll": playful soft upward-downward somersault whoosh
-        _rawClips["roll"] = Synthesize(0.24, (t, dur) =>
+        clips["roll"] = Synthesize(0.24, (t, dur) =>
         {
             double u = t / dur;
             double e = Math.Sin(u * Math.PI);
@@ -80,7 +117,7 @@ internal sealed class BeanSoundEffects : IDisposable
         });
 
         // 6. "happy": sweet 3-note cute chime for petting & spin dance
-        _rawClips["happy"] = Synthesize(0.30, (t, dur) =>
+        clips["happy"] = Synthesize(0.30, (t, dur) =>
         {
             double n1 = t < 0.11 ? Env(t, 0.01, 0.11) * Math.Sin(2 * Math.PI * 659.25 * t) : 0;
             double t2 = t - 0.085;
@@ -91,7 +128,7 @@ internal sealed class BeanSoundEffects : IDisposable
         });
 
         // 7. "dizzy": cute comical descending wobble
-        _rawClips["dizzy"] = Synthesize(0.38, (t, dur) =>
+        clips["dizzy"] = Synthesize(0.38, (t, dur) =>
         {
             double u = t / dur;
             double e = Env(t, 0.015, dur);
@@ -100,12 +137,126 @@ internal sealed class BeanSoundEffects : IDisposable
         });
 
         // 8. "cookie": cute crisp nibble pop
-        _rawClips["cookie"] = Synthesize(0.11, (t, dur) =>
+        clips["cookie"] = Synthesize(0.11, (t, dur) =>
         {
             double e = Math.Exp(-t * 36.0) * Math.Min(1.0, t / 0.005);
             double freq = 420 + 360 * (t / dur);
             return e * Math.Sin(2 * Math.PI * freq * t) * 0.36;
         });
+
+        // 9. "pomodoro": gentle bright 2-chime + harmonic sparkle for focus/break completion
+        clips["pomodoro"] = Synthesize(0.56, (t, dur) =>
+        {
+            double n1 = t < 0.24 ? Math.Exp(-t * 9.0) * Math.Min(1.0, t / 0.008) * (Math.Sin(2 * Math.PI * 880.0 * t) * 0.72 + Math.Sin(2 * Math.PI * 1760.0 * t) * 0.28) : 0;
+            double t2 = t - 0.16;
+            double n2 = t2 >= 0 ? Math.Exp(-t2 * 7.0) * Math.Min(1.0, t2 / 0.008) * (Math.Sin(2 * Math.PI * 1174.66 * t2) * 0.72 + Math.Sin(2 * Math.PI * 2349.32 * t2) * 0.28) : 0;
+            return (n1 + n2) * 0.42;
+        });
+
+        // 10. "pickup": soft plush rising boop when picking up / dragging Gugu
+        clips["pickup"] = Synthesize(0.13, (t, dur) =>
+        {
+            double e = Env(t, 0.008, dur);
+            return e * Chirp(t, 290, 540, dur) * 0.38;
+        });
+
+        // 11. "jump": bouncy rising elastic hop
+        clips["jump"] = Synthesize(0.155, (t, dur) =>
+        {
+            double e = Env(t, 0.008, dur);
+            return e * Chirp(t, 310, 680, dur) * 0.35;
+        });
+
+        // 12. "land": soft pillowy plush landing thud
+        clips["land"] = Synthesize(0.095, (t, dur) =>
+        {
+            double e = Math.Exp(-t * 36.0) * Math.Min(1.0, t / 0.004);
+            double freq = 220 - 105 * (t / dur);
+            return e * (Math.Sin(2 * Math.PI * freq * t) * 0.82 + Math.Sin(4 * Math.PI * freq * t) * 0.18) * 0.44;
+        });
+
+        // 13. "poke": playful rubbery belly boing-squeak
+        clips["poke"] = Synthesize(0.175, (t, dur) =>
+        {
+            double u = t / dur;
+            double e = Env(t, 0.008, dur);
+            double freq = 420 + 190 * Math.Sin(u * Math.PI) + 45 * Math.Sin(u * Math.PI * 3.0);
+            return e * (Math.Sin(2 * Math.PI * freq * t) * 0.78 + Math.Sin(4 * Math.PI * freq * t) * 0.22) * 0.36;
+        });
+
+        // 14. "pout": cute short grumpy low puff
+        clips["pout"] = Synthesize(0.21, (t, dur) =>
+        {
+            double s1 = t < 0.095 ? Env(t, 0.008, 0.095) * Chirp(t, 310, 220, 0.095) : 0;
+            double t2 = t - 0.105;
+            double s2 = t2 >= 0 && t2 < 0.10 ? Env(t2, 0.008, 0.10) * Chirp(t2, 260, 185, 0.10) : 0;
+            return (s1 + s2) * 0.36;
+        });
+
+        // 15. "stretch": gentle cozy ascending-descending sigh chime
+        clips["stretch"] = Synthesize(0.32, (t, dur) =>
+        {
+            double u = t / dur;
+            double e = Math.Sin(u * Math.PI);
+            double freq = 330 + 170 * Math.Sin(u * Math.PI);
+            return e * e * (Math.Sin(2 * Math.PI * freq * t) * 0.8 + Math.Sin(4 * Math.PI * freq * t) * 0.2) * 0.28;
+        });
+
+        // 16. "waiting": soft curious rising 2-note chime (C5 -> E5)
+        clips["waiting"] = Synthesize(0.28, (t, dur) =>
+        {
+            double n1 = t < 0.13 ? Env(t, 0.01, 0.13) * Math.Sin(2 * Math.PI * 523.25 * t) : 0;
+            double t2 = t - 0.11;
+            double n2 = t2 >= 0 && t2 < 0.17 ? Env(t2, 0.01, 0.17) * Math.Sin(2 * Math.PI * 659.25 * t2) : 0;
+            return (n1 + n2) * 0.30;
+        });
+
+        // 17. "interrupted": soft neutral 2-note pause chime (D5 -> B4)
+        clips["interrupted"] = Synthesize(0.25, (t, dur) =>
+        {
+            double n1 = t < 0.12 ? Env(t, 0.01, 0.12) * Math.Sin(2 * Math.PI * 587.33 * t) : 0;
+            double t2 = t - 0.10;
+            double n2 = t2 >= 0 && t2 < 0.15 ? Env(t2, 0.01, 0.15) * Math.Sin(2 * Math.PI * 493.88 * t2) : 0;
+            return (n1 + n2) * 0.28;
+        });
+
+        // 18. "failed": gentle sympathetic descending 2-note chime (C5 -> G4)
+        clips["failed"] = Synthesize(0.32, (t, dur) =>
+        {
+            double n1 = t < 0.15 ? Env(t, 0.01, 0.15) * Math.Sin(2 * Math.PI * 523.25 * t) : 0;
+            double t2 = t - 0.13;
+            double n2 = t2 >= 0 && t2 < 0.19 ? Env(t2, 0.01, 0.19) * Math.Sin(2 * Math.PI * 392.00 * t2) : 0;
+            return (n1 + n2) * 0.30;
+        });
+
+        // 19. "guitar": warm soft acoustic C-major mini strum
+        clips["guitar"] = Synthesize(0.34, (t, dur) =>
+        {
+            double n1 = Math.Exp(-t * 10.0) * Math.Min(1.0, t / 0.004) * (Math.Sin(2 * Math.PI * 261.63 * t) * 0.7 + Math.Sin(4 * Math.PI * 261.63 * t) * 0.3);
+            double t2 = t - 0.032;
+            double n2 = t2 > 0 ? Math.Exp(-t2 * 10.5) * Math.Min(1.0, t2 / 0.004) * (Math.Sin(2 * Math.PI * 329.63 * t2) * 0.7 + Math.Sin(4 * Math.PI * 329.63 * t2) * 0.3) : 0;
+            double t3 = t - 0.064;
+            double n3 = t3 > 0 ? Math.Exp(-t3 * 11.0) * Math.Min(1.0, t3 / 0.004) * (Math.Sin(2 * Math.PI * 392.00 * t3) * 0.7 + Math.Sin(4 * Math.PI * 392.00 * t3) * 0.3) : 0;
+            return (n1 * 0.42 + n2 * 0.38 + n3 * 0.38) * 0.36;
+        });
+
+        // 20. "drums": playful soft toy tom-tom double beat
+        clips["drums"] = Synthesize(0.24, (t, dur) =>
+        {
+            double e1 = Math.Exp(-t * 28.0) * Math.Min(1.0, t / 0.003);
+            double f1 = 135 + 75 * Math.Exp(-t * 32.0);
+            double b1 = e1 * Math.Sin(2 * Math.PI * f1 * t);
+            double t2 = t - 0.11;
+            double b2 = 0;
+            if (t2 > 0)
+            {
+                double e2 = Math.Exp(-t2 * 30.0) * Math.Min(1.0, t2 / 0.003);
+                double f2 = 180 + 95 * Math.Exp(-t2 * 36.0);
+                b2 = e2 * Math.Sin(2 * Math.PI * f2 * t2);
+            }
+            return (b1 * 0.55 + b2 * 0.55) * 0.45;
+        });
+        return clips;
     }
 
     private static double Env(double t, double attack, double dur)

@@ -31,6 +31,12 @@ internal static class DisplayGeometry
         return new DisplayArea(screen.DeviceName, workArea, GetExposedEdges(screen));
     }
 
+    public static (DrawingRectangle WorkArea, IReadOnlyList<DisplayEdge> ExposedEdges) ForPhysicalPoint(System.Drawing.Point physicalPoint)
+    {
+        var screen = FormsScreen.FromPoint(physicalPoint);
+        return (screen.WorkingArea, GetExposedEdges(screen));
+    }
+
     public static Rect ClampRect(Rect area, double width, double height, double left, double top)
     {
         var maxLeft = Math.Max(area.Left, area.Right - Math.Max(0, width));

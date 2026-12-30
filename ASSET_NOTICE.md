@@ -29,3 +29,12 @@ cursor-toy restoration) was inspired by the MIT-licensed
 parametric geometry, facial expressions, skins, and synthesized audio clips in
 `CursorPet/` were authored specifically for GuguPet and are distributed under
 the MIT License.
+
+## Optional voice pack (`Assets/sounds/`)
+
+The 39 curated pure-vocal WAV clips and `pack.json` under `Assets/sounds/`
+(Gugu Custom Pure Voice Pack v2.1, opt-in and off by default) were created
+specifically for GuguPet using local open-weights speech models (OmniVoice 0.6B,
+Fun-CosyVoice3-0.5B, Qwen3-TTS 0.6B LoRA, and GPT-SoVITS v2Pro). No audio was
+extracted from third-party videos, anime, or games. They are distributed under
+the same MIT License as the repository.

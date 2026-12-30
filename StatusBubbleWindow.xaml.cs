@@ -10,10 +10,12 @@ public partial class StatusBubbleWindow : Window
     private readonly PetWindow _pet;
     private readonly bool _preferRight;
     private readonly string _source;
+    private Func<(Rect PetRect, Rect WorkArea)?>? _externalAnchor;
     private IReadOnlyList<StatusBubbleWindow>? _peers;
     private bool _layoutPending;
     private readonly DispatcherTimer _hideTimer;
     private bool _activityBubbleEnabled = true;
+    private bool _suppressed;
     private double _displaySeconds = 10;
     private string? _lastSignature;
     private CodexActivityState? _activity;
@@ -56,6 +58,8 @@ public partial class StatusBubbleWindow : Window
 
     public void SetPeers(IReadOnlyList<StatusBubbleWindow> peers) => _peers = peers;
 
+    public void SetExternalAnchor(Func<(Rect PetRect, Rect WorkArea)?>? provider) => _externalAnchor = provider;
+
     private void ScheduleLayout()
     {
         if (_layoutPending) return;
@@ -75,8 +79,32 @@ public partial class StatusBubbleWindow : Window
             if (_activityBubbleEnabled == value) return;
             _activityBubbleEnabled = value;
             _lastSignature = null;
-            if (!value) Hide();
+            if (!value)
+            {
+                _hideTimer.Stop();
+                Hide();
+            }
             else if (_activity is not null) UpdateActivity(_activity);
+        }
+    }
+
+    public bool Suppressed
+    {
+        get => _suppressed;
+        set
+        {
+            if (_suppressed == value) return;
+            _suppressed = value;
+            _lastSignature = null;
+            if (value)
+            {
+                _hideTimer.Stop();
+                Hide();
+            }
+            else if (_activity is not null)
+            {
+                UpdateActivity(_activity);
+            }
         }
     }
 
@@ -88,11 +116,15 @@ public partial class StatusBubbleWindow : Window
 
     public void UpdateActivity(CodexActivityState activity)
     {
-        if (!_activityBubbleEnabled || activity.State == "idle")
+        if (_suppressed || !_activityBubbleEnabled || activity.State == "idle")
         {
             _activity = activity;
             _lastSignature = null;
-            if (activity.State == "idle") Hide();
+            if (_suppressed || activity.State == "idle")
+            {
+                _hideTimer.Stop();
+                Hide();
+            }
             return;
         }
 
@@ -113,6 +145,12 @@ public partial class StatusBubbleWindow : Window
 
     public void ShowNotice(string title, string message)
     {
+        if (_suppressed)
+        {
+            _hideTimer.Stop();
+            Hide();
+            return;
+        }
         _activity = null;
         _taskIndex = 0;
         StateText.Text = title;
@@ -185,15 +223,28 @@ public partial class StatusBubbleWindow : Window
 
     public void RefreshPosition() => FollowPet();
 
+    private (Rect PetRect, Rect WorkArea)? ResolveAnchor()
+    {
+        if (_pet.IsVisible)
+            return (new Rect(_pet.Left, _pet.Top, _pet.ActualWidth, _pet.ActualHeight), _pet.CurrentDisplayWorkArea);
+        return _externalAnchor?.Invoke();
+    }
+
     private void FollowPet()
     {
+        if (_suppressed)
+        {
+            if (IsVisible) Hide();
+            return;
+        }
         if (!IsVisible && !IsLoaded) return;
         if (_peers is not null)
         {
             ArrangePeers();
             return;
         }
-        if (!_pet.IsVisible)
+        var anchor = ResolveAnchor();
+        if (anchor is null)
         {
             var work = SystemParameters.WorkArea;
             var w = ActualWidth > 0 ? ActualWidth : Width;
@@ -202,9 +253,9 @@ public partial class StatusBubbleWindow : Window
             Top = Math.Max(work.Top, work.Bottom - h - 18);
             return;
         }
-        var area = _pet.CurrentDisplayWorkArea;
-        var right = _pet.Left + _pet.ActualWidth + 10;
-        var left = _pet.Left - ActualWidth - 10;
+        var (pet, area) = anchor.Value;
+        var right = pet.Right + 10;
+        var left = pet.Left - ActualWidth - 10;
         var preferredFits = _preferRight
             ? right + ActualWidth <= area.Right
             : left >= area.Left;
@@ -212,7 +263,7 @@ public partial class StatusBubbleWindow : Window
             ? (preferredFits ? right : Math.Max(area.Left, left))
             : (preferredFits ? left : Math.Min(area.Right - ActualWidth, right));
 
-        var baseTop = _pet.Top + 18;
+        var baseTop = pet.Top + 18;
         var desiredTop = preferredFits ? baseTop : baseTop + ActualHeight + 8;
         if (!preferredFits && desiredTop + ActualHeight > area.Bottom)
             desiredTop = baseTop - ActualHeight - 8;
@@ -221,7 +272,8 @@ public partial class StatusBubbleWindow : Window
 
     private void ArrangePeers()
     {
-        if (!_pet.IsVisible)
+        var anchor = ResolveAnchor();
+        if (anchor is null)
         {
             var work = SystemParameters.WorkArea;
             double cursorY = work.Bottom - 18;
@@ -235,8 +287,7 @@ public partial class StatusBubbleWindow : Window
             }
             return;
         }
-        var area = _pet.CurrentDisplayWorkArea;
-        var pet = new Rect(_pet.Left, _pet.Top, _pet.ActualWidth, _pet.ActualHeight);
+        var (pet, area) = anchor.Value;
         var placed = new List<Rect>();
         foreach (var bubble in _peers!.Where(peer => peer.IsVisible))
         {

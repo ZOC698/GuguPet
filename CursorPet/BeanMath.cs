@@ -132,14 +132,18 @@ internal struct BeanPosture
     public double EyeOpen;   // 1 = open bean eyes, 0 = closed
     public double GazeX;     // -1..1
     public double GazeY;     // -1..1
-    public double Happy;     // 0..1 (^ ^ curved eyes)
-    public double Squeeze;   // 0..1 (> < squeezed eyes)
+    public double Happy;     // 0..1 (◠ ◠ curved smile eyes)
+    public double Laugh;     // 0..1 (Joyful Beaming Laugh: ◠ ◠ + /// blush + wide open D laugh mouth)
+    public double Squeeze;   // 0..1 (Legendary >< tight-shut eyes + ω cat mouth)
+    public double Deadpan;   // 0..1 (Comical Deadpan Dots: flat ● ● + straight — mouth)
+    public double Pout;      // 0..1 (Angry Pouting Pout: V-brows + glaring eyes + puffed cheeks + )( mouth)
+    public double Whimper;   // 0..1 (Teary-Eyed Whimpering: sad brows + watery tear eyes + tears + wobbly mouth)
     public double Dizzy;     // 0..1 (@ @ spinning spiral eyes)
     public double Starry;    // 0..1 (golden star eyes)
     public double MouthOpen; // 0..1 (cute open mouth)
     public double Blush;     // 0..1 (rosy cheeks)
 
-    // Accents / comic FX
+    // Accents / comic FX & classic 2D action props in 3D
     public double SlapL;
     public double SlapR;
     public double CallAlpha;
@@ -147,7 +151,28 @@ internal struct BeanPosture
     public double HeartsAlpha;
     public double StarsAlpha;
     public double SpinnerAlpha;
+    public double AngerAlpha;
+    public double TearAlpha;
+    public double HeadphonesAlpha;
+    public double GuitarAlpha;
+    public double DrumsAlpha;
+    public double DrinkAlpha;
+    public double MusicNotesAlpha;
+    public double MusicBeat;
     public double Phase;
+
+    // Tier-2 3D FX, dream bubble, cookie toss, seasonal accessories & Pomodoro badge
+    public double ConfettiAlpha;
+    public double FireworksAlpha;
+    public double PetrifyAmount;
+    public double SmokeAlpha;
+    public double QuestionSignAlpha;
+    public double DreamBubbleAlpha;
+    public int DreamIcon; // 0=cookie, 1=fish
+    public double CookieTossHeight;
+    public int Accessory; // 0=none, 1=winter scarf, 2=santa hat, 3=summer iced drink
+    public string? PomodoroBadgeText;
+    public bool PomodoroIsBreak;
 
     public static BeanPosture Standing(double yaw = 0.0) => new()
     {
@@ -159,4 +184,9 @@ internal struct BeanPosture
         EyeOpen = 1.0,
         Blush = 0.35
     };
+}
+
+internal interface IBeanRenderer : IDisposable
+{
+    void DrawDirect(IntPtr dibPixels, int side, System.Drawing.Graphics g, float drawX, float drawY, float unit, int skin, BeanPosture pose, double clock);
 }

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -25,8 +26,19 @@ public partial class ControlWindow : Window
     public event EventHandler<bool>? MusicSyncChanged;
     public event EventHandler<bool>? AntigravitySyncChanged;
     public event EventHandler<bool>? BeanCursorModeChanged;
+    public event EventHandler<bool>? BeanFollowCursorChanged;
     public event EventHandler? BeanSettingsChanged;
     public event EventHandler<string>? BeanDemoActionRequested;
+    public event EventHandler<string>? PetActionRequested;
+    public event EventHandler<string>? PetStateRequested;
+    public event EventHandler? SoundSettingsChanged;
+    public event EventHandler? SoundPreviewRequested;
+    public event EventHandler? ReloadSoundsRequested;
+    public event EventHandler? PomodoroStartFocusRequested;
+    public event EventHandler? PomodoroStartBreakRequested;
+    public event EventHandler? PomodoroPauseRequested;
+    public event EventHandler? PomodoroResetRequested;
+    public event EventHandler<(int FocusMinutes, int BreakMinutes)>? PomodoroDurationChanged;
     public bool CodexSyncEnabled => CodexSyncCheck.IsChecked == true;
     public bool AntigravitySyncEnabled => AntigravitySyncCheck.IsChecked == true;
     public bool StartupAnimationEnabled => StartupAnimationCheck.IsChecked == true;
@@ -34,10 +46,20 @@ public partial class ControlWindow : Window
     public bool AutoUpdateEnabled => AutoUpdateCheck.IsChecked == true;
     public bool MusicSyncEnabled => MusicSyncCheck.IsChecked == true;
     public bool BeanCursorModeEnabled => BeanModeCheck.IsChecked == true;
+    public bool BeanFollowCursorEnabled => BeanFollowCursorCheck.IsChecked == true;
+    public int BeanModelStyle => Math.Max(0, BeanModelStyleCombo.SelectedIndex);
     public int BeanSkin => Math.Max(0, BeanSkinCombo.SelectedIndex);
-    public int BeanSize => Math.Max(0, BeanSizeCombo.SelectedIndex);
+    public int BeanAccessory => Math.Max(0, BeanAccessoryCombo.SelectedIndex);
     public int BeanCursorToy => Math.Max(0, BeanCursorToyCombo.SelectedIndex);
+    public bool WindowEdgePerchEnabled => WindowEdgePerchCheck.IsChecked == true;
+    public int PomodoroFocusMinutes => (int)Math.Round(PomodoroFocusSlider.Value);
+    public int PomodoroBreakMinutes => (int)Math.Round(PomodoroBreakSlider.Value);
+    public bool SoundEnabled => SoundEnabledCheck.IsChecked == true;
+    public bool VoicePackEnabled => VoicePackEnabledCheck.IsChecked == true;
     public int BeanSoundVolume => (int)Math.Round(BeanVolumeSlider.Value);
+    public bool SoundInteractionEnabled => SoundInteractionCheck.IsChecked == true;
+    public bool SoundAiAlertsEnabled => SoundAiAlertsCheck.IsChecked == true;
+    public bool SoundRestMusicEnabled => SoundRestMusicCheck.IsChecked == true;
     public bool BeanCookieDragEnabled => BeanCookieDragCheck.IsChecked == true;
     public bool BeanHideFromCapture => BeanHideCaptureCheck.IsChecked == true;
     public string SelectedLanguage => LanguageCombo.SelectedValue as string ?? "auto";
@@ -86,6 +108,11 @@ public partial class ControlWindow : Window
         RoamSpeedSlider.Value = settings.RoamSpeed;
         ChaseCursorCheck.IsChecked = settings.ChaseFastCursor;
         EdgeActionsCheck.IsChecked = settings.EdgeActionsEnabled;
+        WindowEdgePerchCheck.IsChecked = settings.WindowEdgePerchEnabled;
+        PomodoroFocusSlider.Value = Math.Clamp(settings.PomodoroFocusMinutes, 5, 90);
+        PomodoroFocusValue.Text = LocalizationService.F("{0:0} 分钟", PomodoroFocusSlider.Value);
+        PomodoroBreakSlider.Value = Math.Clamp(settings.PomodoroBreakMinutes, 1, 30);
+        PomodoroBreakValue.Text = LocalizationService.F("{0:0} 分钟", PomodoroBreakSlider.Value);
         MusicSyncCheck.IsChecked = settings.MusicSyncEnabled;
         CodexSyncCheck.IsChecked = settings.CodexSyncEnabled;
         AntigravitySyncCheck.IsChecked = settings.AntigravitySyncEnabled;
@@ -99,17 +126,27 @@ public partial class ControlWindow : Window
             : LocalizationService.T("自动更新已关闭");
         StartupAnimationCheck.IsChecked = settings.StartupAnimationEnabled;
         ShowControlOnLaunchCheck.IsChecked = settings.ShowControlPanelOnLaunch;
+        BeanModelStyleCombo.ItemsSource = GuguPet.CursorPet.BeanGuguModel.StyleNames.Select(LocalizationService.T).ToArray();
+        BeanModelStyleCombo.SelectedIndex = Math.Clamp(settings.BeanModelStyle, 0, GuguPet.CursorPet.BeanGuguModel.StyleCount - 1);
         BeanSkinCombo.ItemsSource = GuguPet.CursorPet.BeanGuguModel.SkinNames.Select(LocalizationService.T).ToArray();
         BeanSkinCombo.SelectedIndex = Math.Clamp(settings.BeanSkin, 0, GuguPet.CursorPet.BeanGuguModel.SkinCount - 1);
-        BeanSizeCombo.ItemsSource = new[] { "小巧 (75%)", "标准 (100%)", "放大 (140%)" }.Select(LocalizationService.T).ToArray();
-        BeanSizeCombo.SelectedIndex = Math.Clamp(settings.BeanSize, 0, 2);
+        BeanAccessoryCombo.ItemsSource = GuguPet.CursorPet.BeanGuguModel.AccessoryNames.Select(LocalizationService.T).ToArray();
+        BeanAccessoryCombo.SelectedIndex = Math.Clamp(settings.BeanAccessory, 0, GuguPet.CursorPet.BeanGuguModel.AccessoryCount - 1);
         BeanCursorToyCombo.ItemsSource = GuguPet.CursorPet.GuguCursorToys.ToyNames.Select(LocalizationService.T).ToArray();
         BeanCursorToyCombo.SelectedIndex = Math.Clamp(settings.BeanCursorToy, 0, GuguPet.CursorPet.GuguCursorToys.Count - 1);
+        SoundEnabledCheck.IsChecked = settings.SoundEnabled;
+        VoicePackEnabledCheck.IsChecked = settings.VoicePackEnabled;
         BeanVolumeSlider.Value = Math.Clamp(settings.BeanSoundVolume, 0, 100);
         BeanVolumeValue.Text = $"{(int)Math.Round(BeanVolumeSlider.Value)}%";
+        SoundInteractionCheck.IsChecked = settings.SoundInteractionEnabled;
+        SoundAiAlertsCheck.IsChecked = settings.SoundAiAlertsEnabled;
+        SoundRestMusicCheck.IsChecked = settings.SoundRestMusicEnabled;
         BeanCookieDragCheck.IsChecked = settings.BeanCookieDragEnabled;
         BeanHideCaptureCheck.IsChecked = settings.BeanHideFromCapture;
+        BeanFollowCursorCheck.IsChecked = settings.BeanFollowCursorEnabled;
         BeanModeCheck.IsChecked = settings.BeanCursorModeEnabled;
+        UpdateFollowCursorUiState();
+        UpdateSoundUiState();
         _loading = false;
         UpdateMusicState(MusicPlaybackState.Unavailable());
         Closing += (_, e) =>
@@ -129,6 +166,30 @@ public partial class ControlWindow : Window
         _loading = false;
     }
 
+    public void SetBeanFollowCursor(bool enabled)
+    {
+        _loading = true;
+        BeanFollowCursorCheck.IsChecked = enabled;
+        UpdateFollowCursorUiState();
+        _loading = false;
+    }
+
+    private void UpdateFollowCursorUiState()
+    {
+        if (BeanFollowCursorCheck is null || BeanCursorToyCombo is null || BeanCookieDragCheck is null) return;
+        bool follow = BeanFollowCursorCheck.IsChecked == true;
+        BeanCursorToyCombo.IsEnabled = follow;
+        BeanCookieDragCheck.IsEnabled = follow;
+    }
+
+    private void BeanFollowCursorCheck_OnChanged(object sender, RoutedEventArgs e)
+    {
+        UpdateFollowCursorUiState();
+        if (IsInitialized && !_loading)
+            BeanFollowCursorChanged?.Invoke(this, BeanFollowCursorCheck.IsChecked == true);
+        NotifySettingsChanged();
+    }
+
     private void BeanModeCheck_OnChanged(object sender, RoutedEventArgs e)
     {
         if (IsInitialized && !_loading)
@@ -143,13 +204,134 @@ public partial class ControlWindow : Window
         NotifySettingsChanged();
     }
 
+    public void UpdateSoundPackStatus(SoundPackSummary summary, bool voicePackEnabled, string? lastPreviewClip = null)
+    {
+        if (SoundPackStatusText is null) return;
+        string status;
+        if (!voicePackEnabled)
+        {
+            status = summary.TotalClipCount > 0
+                ? LocalizationService.F("当前：默认经典合成音效（可选人声包已就绪：{0} 条精选咕嘎语音）", summary.TotalClipCount)
+                : LocalizationService.T("当前：默认经典合成音效");
+        }
+        else if (summary.CustomClipCount > 0)
+        {
+            status = LocalizationService.F("当前：人声语音包 {0} v{1} · {2} 组人声 / {3} 条（含 {4} 条自定义）+ 点击拖拽音效", summary.PackName, summary.Version, summary.CoveredEventCount, summary.TotalClipCount, summary.CustomClipCount);
+        }
+        else if (summary.TotalClipCount > 0)
+        {
+            status = LocalizationService.F("当前：人声语音包 {0} v{1} · {2} 组人声（{3} 条）+ 其余点击拖拽配套音效", summary.PackName, summary.Version, summary.CoveredEventCount, summary.TotalClipCount);
+        }
+        else
+        {
+            status = LocalizationService.T("未检测到语音包 WAV，已自动回退默认经典合成音效");
+        }
+
+        if (!string.IsNullOrWhiteSpace(lastPreviewClip))
+            status += " · " + LocalizationService.F("刚刚试听：{0}", lastPreviewClip);
+        SoundPackStatusText.Text = status;
+    }
+
+    private void UpdateSoundUiState()
+    {
+        if (SoundEnabledCheck is null || VoicePackEnabledCheck is null || BeanVolumeSlider is null ||
+            SoundInteractionCheck is null || SoundAiAlertsCheck is null || SoundRestMusicCheck is null)
+            return;
+        bool on = SoundEnabledCheck.IsChecked == true;
+        VoicePackEnabledCheck.IsEnabled = on;
+        BeanVolumeSlider.IsEnabled = on;
+        SoundInteractionCheck.IsEnabled = on;
+        SoundAiAlertsCheck.IsEnabled = on;
+        SoundRestMusicCheck.IsEnabled = on;
+    }
+
+    private void SoundOption_OnChanged(object sender, RoutedEventArgs e)
+    {
+        UpdateSoundUiState();
+        if (IsInitialized && !_loading)
+            SoundSettingsChanged?.Invoke(this, EventArgs.Empty);
+        NotifySettingsChanged();
+    }
+
     private void BeanVolumeSlider_OnValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
         if (!IsInitialized) return;
         BeanVolumeValue.Text = $"{(int)Math.Round(e.NewValue)}%";
         if (!_loading)
+        {
+            SoundSettingsChanged?.Invoke(this, EventArgs.Empty);
             BeanSettingsChanged?.Invoke(this, EventArgs.Empty);
+        }
         NotifySettingsChanged();
+    }
+
+    private void SoundPreview_OnClick(object sender, RoutedEventArgs e) =>
+        SoundPreviewRequested?.Invoke(this, EventArgs.Empty);
+
+    private void OpenSoundsFolder_OnClick(object sender, RoutedEventArgs e)
+    {
+        Directory.CreateDirectory(AppPaths.SoundsDirectory);
+        Process.Start(new ProcessStartInfo("explorer.exe", AppPaths.SoundsDirectory) { UseShellExecute = true });
+    }
+
+    private void ReloadSounds_OnClick(object sender, RoutedEventArgs e) =>
+        ReloadSoundsRequested?.Invoke(this, EventArgs.Empty);
+
+    public void UpdatePomodoro(PomodoroSnapshot snap)
+    {
+        if (PomodoroTimeText is null || PomodoroPhaseText is null || PomodoroCountText is null || PomodoroPauseButton is null)
+            return;
+        PomodoroTimeText.Text = snap.RemainingText;
+        PomodoroPhaseText.Text = snap.Phase switch
+        {
+            PomodoroPhase.Focus when snap.IsPaused => LocalizationService.T("专注已暂停"),
+            PomodoroPhase.Focus => LocalizationService.T("专注进行中"),
+            PomodoroPhase.Break when snap.IsPaused => LocalizationService.T("休息已暂停"),
+            PomodoroPhase.Break => LocalizationService.T("休息放松中"),
+            _ => LocalizationService.T("待机中")
+        };
+        PomodoroCountText.Text = LocalizationService.F("今日完成：{0} 个番茄", snap.CompletedSessions);
+        PomodoroPauseButton.IsEnabled = snap.IsActive;
+        PomodoroPauseButton.Content = snap.IsPaused ? LocalizationService.T("继续") : LocalizationService.T("暂停");
+    }
+
+    private void PomodoroDuration_OnValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (!IsInitialized || PomodoroFocusSlider is null || PomodoroBreakSlider is null ||
+            PomodoroFocusValue is null || PomodoroBreakValue is null) return;
+        int focus = (int)Math.Round(PomodoroFocusSlider.Value);
+        int brk = (int)Math.Round(PomodoroBreakSlider.Value);
+        PomodoroFocusValue.Text = LocalizationService.F("{0} 分钟", focus);
+        PomodoroBreakValue.Text = LocalizationService.F("{0} 分钟", brk);
+        if (!_loading)
+            PomodoroDurationChanged?.Invoke(this, (focus, brk));
+        NotifySettingsChanged();
+    }
+
+    private void PomodoroStartFocus_OnClick(object sender, RoutedEventArgs e) =>
+        PomodoroStartFocusRequested?.Invoke(this, EventArgs.Empty);
+
+    private void PomodoroStartBreak_OnClick(object sender, RoutedEventArgs e) =>
+        PomodoroStartBreakRequested?.Invoke(this, EventArgs.Empty);
+
+    private void PomodoroPause_OnClick(object sender, RoutedEventArgs e) =>
+        PomodoroPauseRequested?.Invoke(this, EventArgs.Empty);
+
+    private void PomodoroReset_OnClick(object sender, RoutedEventArgs e) =>
+        PomodoroResetRequested?.Invoke(this, EventArgs.Empty);
+
+    private void WindowEdgePerchCheck_OnChanged(object sender, RoutedEventArgs e) => NotifySettingsChanged();
+
+    private void WindowPerchNow_OnClick(object sender, RoutedEventArgs e)
+    {
+        StateCombo.SelectedValue = "idle";
+        PetActionRequested?.Invoke(this, "window-perch");
+    }
+
+    private void WindowPeekNow_OnClick(object sender, RoutedEventArgs e)
+    {
+        StateCombo.SelectedValue = "idle";
+        PetActionRequested?.Invoke(this, "window-peek");
     }
 
     private void BeanDemo_OnClick(object sender, RoutedEventArgs e)
@@ -245,22 +427,38 @@ public partial class ControlWindow : Window
     private void StateCombo_OnSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (StateCombo.SelectedValue is string state)
+        {
             _pet.SetBaseState(state);
+            if (IsInitialized && !_loading) PetStateRequested?.Invoke(this, state);
+        }
     }
 
-    private void Wave_OnClick(object sender, RoutedEventArgs e) => _pet.PlayTransient("waving", autoClear: true);
-    private void Jump_OnClick(object sender, RoutedEventArgs e) => _pet.PlayTransient("jumping", autoClear: true);
+    private void Wave_OnClick(object sender, RoutedEventArgs e)
+    {
+        _pet.PlayTransient("waving", autoClear: true);
+        PetActionRequested?.Invoke(this, "waving");
+    }
+    private void Jump_OnClick(object sender, RoutedEventArgs e)
+    {
+        _pet.PlayTransient("jumping", autoClear: true);
+        PetActionRequested?.Invoke(this, "jumping");
+    }
     private void Idle_OnClick(object sender, RoutedEventArgs e)
     {
         _pet.ClearTransient();
         _pet.SetBaseState("idle");
         StateCombo.SelectedValue = "idle";
+        PetStateRequested?.Invoke(this, "idle");
+        PetActionRequested?.Invoke(this, "clear-transient");
     }
 
     private void IdleAction_OnClick(object sender, RoutedEventArgs e)
     {
         if (sender is System.Windows.Controls.Button { Tag: string state })
+        {
             _pet.PlayTransient(state, autoClear: true);
+            PetActionRequested?.Invoke(this, state);
+        }
     }
 
     private void AutoIdleActionsCheck_OnChanged(object sender, RoutedEventArgs e)
@@ -327,12 +525,14 @@ public partial class ControlWindow : Window
     {
         StateCombo.SelectedValue = "idle";
         _pet.RoamNow();
+        PetActionRequested?.Invoke(this, "roam-now");
     }
 
     private void EdgeActionNow_OnClick(object sender, RoutedEventArgs e)
     {
         StateCombo.SelectedValue = "idle";
         _pet.EdgeActionNow();
+        PetActionRequested?.Invoke(this, "edge-now");
     }
 
     private void SizeSlider_OnValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
@@ -437,8 +637,11 @@ public partial class ControlWindow : Window
     private void PreviewStartup_OnClick(object sender, RoutedEventArgs e) =>
         PreviewStartupRequested?.Invoke(this, EventArgs.Empty);
 
-    private void FeedCookie_OnClick(object sender, RoutedEventArgs e) =>
+    private void FeedCookie_OnClick(object sender, RoutedEventArgs e)
+    {
         _pet.PlayTransient("cookie", autoClear: true);
+        PetActionRequested?.Invoke(this, "cookie");
+    }
 
     private void CookieDragButton_OnMouseDown(object sender, MouseButtonEventArgs e) =>
         _cookieDragStart = e.GetPosition(this);
@@ -473,7 +676,10 @@ public partial class ControlWindow : Window
     private void NotifySettingsChanged()
     {
         if (IsInitialized && !_loading)
+        {
+            BeanSettingsChanged?.Invoke(this, EventArgs.Empty);
             SettingsChanged?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     private void OpenFolder_OnClick(object sender, RoutedEventArgs e)

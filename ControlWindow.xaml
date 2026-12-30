@@ -224,13 +224,24 @@
                         <Border Style="{StaticResource SectionCard}" Background="#FFF8EC" BorderBrush="#F2C87D">
                             <StackPanel>
                                 <DockPanel Margin="0,0,0,9">
-                                    <TextBlock Text="🐧  3D 豆豆眼咕嘎 · 光标模式" Style="{StaticResource SectionTitle}" Margin="0" />
-                                    <CheckBox x:Name="BeanModeCheck" Content="启用 3D 豆豆眼" IsChecked="True"
+                                    <TextBlock Text="🐧  3D 咕嘎 · 外观与伴行" Style="{StaticResource SectionTitle}" Margin="0" />
+                                    <CheckBox x:Name="BeanModeCheck" Content="启用 3D 桌宠" IsChecked="True"
                                               FontWeight="SemiBold" DockPanel.Dock="Right"
                                               Checked="BeanModeCheck_OnChanged" Unchecked="BeanModeCheck_OnChanged" />
                                 </DockPanel>
-                                <TextBlock Text="纯 C# 参数化 3D 企鹅内核：点击穿透跟随鼠标、左右中键拍爪、拖动抱饼干、滚轮前滚翻、摸头呼噜飘爱心、轻晃转圈/狂晃晕倒、按音量键叫 GUGA!。"
+                                <CheckBox x:Name="BeanFollowCursorCheck" Content="持续跟随光标（点击穿透）" IsChecked="False"
+                                          FontWeight="SemiBold" Margin="0,0,0,7"
+                                          Checked="BeanFollowCursorCheck_OnChanged" Unchecked="BeanFollowCursorCheck_OnChanged" />
+                                <TextBlock Text="关闭“持续跟随光标”时，3D 咕嘎像经典桌宠一样自主漫游、可抓起拖拽/摸头/右键菜单/拖入文件给 Codex；开启后切为点击穿透并贴身跟随鼠标、拍点击与抱饼干。"
                                            Style="{StaticResource Hint}" Margin="0,0,0,10" />
+                                <Grid Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="78" />
+                                        <ColumnDefinition />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="模型风格" VerticalAlignment="Center" />
+                                    <ComboBox x:Name="BeanModelStyleCombo" Grid.Column="1" SelectionChanged="BeanOption_OnChanged" />
+                                </Grid>
                                 <Grid Margin="0,0,0,8">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="78" />
@@ -244,8 +255,8 @@
                                         <ColumnDefinition Width="78" />
                                         <ColumnDefinition />
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Text="模型大小" VerticalAlignment="Center" />
-                                    <ComboBox x:Name="BeanSizeCombo" Grid.Column="1" SelectionChanged="BeanOption_OnChanged" />
+                                    <TextBlock Text="季节装饰" VerticalAlignment="Center" />
+                                    <ComboBox x:Name="BeanAccessoryCombo" Grid.Column="1" SelectionChanged="BeanOption_OnChanged" />
                                 </Grid>
                                 <Grid Margin="0,0,0,8">
                                     <Grid.ColumnDefinitions>
@@ -254,17 +265,6 @@
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Text="逗宠指针" VerticalAlignment="Center" />
                                     <ComboBox x:Name="BeanCursorToyCombo" Grid.Column="1" SelectionChanged="BeanOption_OnChanged" />
-                                </Grid>
-                                <Grid Margin="0,2,0,10">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="78" />
-                                        <ColumnDefinition />
-                                        <ColumnDefinition Width="52" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Text="互动音量" VerticalAlignment="Center" />
-                                    <Slider x:Name="BeanVolumeSlider" Grid.Column="1" Minimum="0" Maximum="100" Value="35" TickFrequency="5"
-                                            ValueChanged="BeanVolumeSlider_OnValueChanged" />
-                                    <TextBlock x:Name="BeanVolumeValue" Grid.Column="2" Text="35%" HorizontalAlignment="Right" VerticalAlignment="Center" />
                                 </Grid>
                                 <WrapPanel Margin="0,0,0,10">
                                     <CheckBox x:Name="BeanCookieDragCheck" Content="拖动鼠标时抱饼干" IsChecked="True" Margin="0,0,18,6"
@@ -280,9 +280,101 @@
                                     <Button Content="开心转圈" Tag="purrSpin" Click="BeanDemo_OnClick" Padding="10,5" Margin="0,0,6,6" />
                                     <Button Content="转晕跌倒" Tag="dizzyFall" Click="BeanDemo_OnClick" Padding="10,5" Margin="0,0,6,6" />
                                     <Button Content="打盹睡觉" Tag="sleep" Click="BeanDemo_OnClick" Padding="10,5" Margin="0,0,6,6" />
+                                    <Button Content="元气大笑" Tag="laugh" Click="BeanDemo_OnClick" Padding="10,5" Margin="0,0,6,6" />
+                                    <Button Content="&gt;&lt;猫嘴" Tag="squeeze" Click="BeanDemo_OnClick" Padding="10,5" Margin="0,0,6,6" />
+                                    <Button Content="无语豆豆" Tag="deadpan" Click="BeanDemo_OnClick" Padding="10,5" Margin="0,0,6,6" />
+                                    <Button Content="鼓腮生气" Tag="pout" Click="BeanDemo_OnClick" Padding="10,5" Margin="0,0,6,6" />
+                                    <Button Content="委屈泪眼" Tag="whimper" Click="BeanDemo_OnClick" Padding="10,5" Margin="0,0,6,6" />
+                                    <Button Content="撒花庆祝" Tag="celebrate-confetti" Click="BeanDemo_OnClick" Padding="10,5" Margin="0,0,6,6" />
+                                    <Button Content="放烟花" Tag="celebrate-fireworks" Click="BeanDemo_OnClick" Padding="10,5" Margin="0,0,6,6" />
+                                    <Button Content="石化冒烟" Tag="petrify" Click="BeanDemo_OnClick" Padding="10,5" Margin="0,0,6,6" />
+                                    <Button Content="举问号牌" Tag="waiting-sign" Click="BeanDemo_OnClick" Padding="10,5" Margin="0,0,6,6" />
+                                    <Button Content="抛接饼干" Tag="cookie-toss" Click="BeanDemo_OnClick" Padding="10,5" Margin="0,0,6,6" />
                                 </WrapPanel>
-                                <TextBlock Text="提示：3D 模式下随时按 Alt + P（或 Alt + 鼠标中键 / 双击托盘图标）呼出或隐藏控制台；取消勾选可一键切回经典 2D 桌宠。"
+                                <TextBlock Text="提示：随时按 Alt + P（或右键咕嘎 / 双击托盘图标）呼出或隐藏控制台；下方音效包、漫游、边缘睡姿、音乐联动、扩展动作与尺寸透明度均同时作用于 3D 与 2D。"
                                            Style="{StaticResource Hint}" Margin="0,4,0,0" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource SectionCard}">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,9">
+                                    <TextBlock Text="🔊  咕嘎音效包" Style="{StaticResource SectionTitle}" Margin="0" />
+                                    <CheckBox x:Name="SoundEnabledCheck" Content="启用咕嘎音效" IsChecked="True"
+                                              FontWeight="SemiBold" DockPanel.Dock="Right"
+                                              Checked="SoundOption_OnChanged" Unchecked="SoundOption_OnChanged" />
+                                </DockPanel>
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="78" />
+                                        <ColumnDefinition />
+                                        <ColumnDefinition Width="52" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="音效音量" VerticalAlignment="Center" />
+                                    <Slider x:Name="BeanVolumeSlider" Grid.Column="1" Minimum="0" Maximum="100" Value="35" TickFrequency="5"
+                                            ValueChanged="BeanVolumeSlider_OnValueChanged" />
+                                    <TextBlock x:Name="BeanVolumeValue" Grid.Column="2" Text="35%" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                </Grid>
+                                <CheckBox x:Name="VoicePackEnabledCheck" Content="启用咕嘎人声语音包（5 组精选事件人声 + 点击拖拽配套音效）" IsChecked="False"
+                                          FontWeight="SemiBold" Margin="0,0,0,8"
+                                          Checked="SoundOption_OnChanged" Unchecked="SoundOption_OnChanged" />
+                                <WrapPanel Margin="0,0,0,8">
+                                    <CheckBox x:Name="SoundInteractionCheck" Content="互动音效" IsChecked="True" Margin="0,0,16,6"
+                                              Checked="SoundOption_OnChanged" Unchecked="SoundOption_OnChanged" />
+                                    <CheckBox x:Name="SoundAiAlertsCheck" Content="AI 任务提示音" IsChecked="True" Margin="0,0,16,6"
+                                              Checked="SoundOption_OnChanged" Unchecked="SoundOption_OnChanged" />
+                                    <CheckBox x:Name="SoundRestMusicCheck" Content="休息与乐器音效" IsChecked="True" Margin="0,0,0,6"
+                                              Checked="SoundOption_OnChanged" Unchecked="SoundOption_OnChanged" />
+                                </WrapPanel>
+                                <TextBlock x:Name="SoundPackStatusText" Text="正在加载音效包…" Style="{StaticResource Hint}" Margin="0,0,0,8" />
+                                <WrapPanel>
+                                    <Button Content="试听音效" Click="SoundPreview_OnClick" Style="{StaticResource PrimaryButton}" Padding="11,5" Margin="0,0,8,0" />
+                                    <Button Content="打开自定义音效目录" Click="OpenSoundsFolder_OnClick" Padding="11,5" Margin="0,0,8,0" />
+                                    <Button Content="重载音效包" Click="ReloadSounds_OnClick" Padding="11,5" />
+                                </WrapPanel>
+                                <TextBlock Text="默认全部使用轻柔程序化合成音效；勾选人声语音包后，任务完成、滚轮、晕倒、番茄钟与睡觉梦呓升级为咕嘎人声语音，同时点击、拖拽、抱饼干、摸头、跳跃等交互保留轻柔配套音效且不打断人声。"
+                                           Style="{StaticResource Hint}" Margin="0,8,0,0" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource SectionCard}">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,8">
+                                    <TextBlock Text="🍅  番茄钟" Style="{StaticResource SectionTitle}" Margin="0" />
+                                    <TextBlock x:Name="PomodoroCountText" Text="今日完成：0 个番茄" Style="{StaticResource Hint}"
+                                               VerticalAlignment="Center" DockPanel.Dock="Right" />
+                                </DockPanel>
+                                <Border Background="#FFF7F4" BorderBrush="#F2C8BE" BorderThickness="1"
+                                        CornerRadius="11" Padding="12,10" Margin="0,0,0,10">
+                                    <DockPanel>
+                                        <TextBlock x:Name="PomodoroTimeText" Text="25:00" FontFamily="Consolas"
+                                                   FontSize="26" FontWeight="Bold" Foreground="{StaticResource Ink}" />
+                                        <TextBlock x:Name="PomodoroPhaseText" Text="待机中" VerticalAlignment="Center"
+                                                   HorizontalAlignment="Right" FontWeight="SemiBold" Foreground="{StaticResource Muted}" />
+                                    </DockPanel>
+                                </Border>
+                                <Grid Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="72" /><ColumnDefinition /><ColumnDefinition Width="62" /></Grid.ColumnDefinitions>
+                                    <TextBlock Text="专注时长" VerticalAlignment="Center" />
+                                    <Slider x:Name="PomodoroFocusSlider" Grid.Column="1" Minimum="5" Maximum="90" Value="25" TickFrequency="5" IsSnapToTickEnabled="True"
+                                            ValueChanged="PomodoroDuration_OnValueChanged" />
+                                    <TextBlock x:Name="PomodoroFocusValue" Grid.Column="2" Text="25 分钟" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                </Grid>
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="72" /><ColumnDefinition /><ColumnDefinition Width="62" /></Grid.ColumnDefinitions>
+                                    <TextBlock Text="休息时长" VerticalAlignment="Center" />
+                                    <Slider x:Name="PomodoroBreakSlider" Grid.Column="1" Minimum="1" Maximum="30" Value="5" TickFrequency="1" IsSnapToTickEnabled="True"
+                                            ValueChanged="PomodoroDuration_OnValueChanged" />
+                                    <TextBlock x:Name="PomodoroBreakValue" Grid.Column="2" Text="5 分钟" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                </Grid>
+                                <WrapPanel>
+                                    <Button Content="开始专注" Click="PomodoroStartFocus_OnClick" Style="{StaticResource PrimaryButton}" Padding="11,5" Margin="0,0,7,0" />
+                                    <Button x:Name="PomodoroPauseButton" Content="暂停" Click="PomodoroPause_OnClick" Padding="11,5" Margin="0,0,7,0" IsEnabled="False" />
+                                    <Button Content="开始休息" Click="PomodoroStartBreak_OnClick" Padding="11,5" Margin="0,0,7,0" />
+                                    <Button Content="重置" Click="PomodoroReset_OnClick" Padding="11,5" />
+                                </WrapPanel>
+                                <TextBlock Text="专注进行时咕嘎脚底会显示轻量倒计时胶囊，结束后自动放烟花并播放提示音进入休息。"
+                                           Style="{StaticResource Hint}" Margin="0,8,0,0" />
                             </StackPanel>
                         </Border>
 
@@ -384,6 +476,12 @@
                                           Checked="ChaseCursorCheck_OnChanged" Unchecked="ChaseCursorCheck_OnChanged" Margin="0,3" />
                                 <CheckBox x:Name="EdgeActionsCheck" Content="抽中睡眠时去屏幕边缘，并随机选择三种睡姿"
                                           IsChecked="True" Checked="EdgeActionsCheck_OnChanged" Unchecked="EdgeActionsCheck_OnChanged" Margin="0,5,0,3" />
+                                <CheckBox x:Name="WindowEdgePerchCheck" Content="闲置时趴到当前前台窗口边缘或探头（窗口移动自动跟随）"
+                                          IsChecked="True" Checked="WindowEdgePerchCheck_OnChanged" Unchecked="WindowEdgePerchCheck_OnChanged" Margin="0,5,0,5" />
+                                <WrapPanel Margin="26,0,0,6">
+                                    <Button Content="趴到窗口边缘" Click="WindowPerchNow_OnClick" Padding="10,4" Margin="0,0,7,0" />
+                                    <Button Content="窗口边缘探头" Click="WindowPeekNow_OnClick" Padding="10,4" />
+                                </WrapPanel>
                                 <Grid Margin="0,7,0,0">
                                     <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="82" /></Grid.ColumnDefinitions>
                                     <Slider x:Name="RoamSpeedSlider" Minimum="30" Maximum="180" Value="72" TickFrequency="10"
