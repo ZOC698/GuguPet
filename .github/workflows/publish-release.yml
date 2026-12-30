@@ -1,10 +1,10 @@
-name: Publish release assets
+name: Publish 3-OS Release Assets
 
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing version tag to publish
+        description: Existing version tag to publish (e.g. v0.16.0-beta.1)
         required: true
         type: string
 
@@ -12,11 +12,11 @@ permissions:
   contents: write
 
 jobs:
-  publish:
+  build-windows:
+    name: Build Windows x64
     runs-on: windows-latest
     steps:
-      - name: Check out tagged source
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.tag }}
 
@@ -29,23 +29,113 @@ jobs:
             throw "Requested tag '${{ inputs.tag }}' does not match project version '$expected'."
           }
 
-      - name: Set up .NET 7
-        uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 7.0.x
+          dotnet-version: |
+            7.0.x
+            8.0.x
 
-      - name: Build release assets
+      - name: Build Windows portable package
         shell: pwsh
         run: .\scripts\build-release.ps1 -OutputDirectory artifacts-release
 
-      - name: Upload assets and publish draft
-        shell: pwsh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-windows
+          path: |
+            artifacts-release/GuguPet-Windows-x64-*.zip
+            artifacts-release/SHA256SUMS-*.txt
+          if-no-files-found: error
+
+  build-macos:
+    name: Build macOS (${{ matrix.rid }})
+    strategy:
+      matrix:
+        include:
+          - rid: osx-arm64
+            os: macos-14
+            arch: arm64
+          - rid: osx-x64
+            os: macos-15-intel
+            arch: x64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Package macOS DMG & verify self-test
+        run: |
+          chmod +x ./scripts/package-macos.sh
+          ./scripts/package-macos.sh ${{ matrix.rid }} artifacts-macos
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-macos-${{ matrix.arch }}
+          path: |
+            artifacts-macos/GuguPet-macOS-${{ matrix.arch }}-*.dmg
+            artifacts-macos/SHA256-macOS-${{ matrix.arch }}-*.txt
+          if-no-files-found: error
+
+  build-linux:
+    name: Build Linux x64
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
+
+      - name: Install X11 / Xvfb / Audio runtime libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libx11-6 libxext6 libxi6 libfontconfig1 libice6 libsm6 libsqlite3-0 alsa-utils
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Package Linux AppImage + tar.gz & verify Xvfb QA
+        run: |
+          chmod +x ./scripts/package-linux.sh
+          ./scripts/package-linux.sh artifacts-linux
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-linux
+          path: |
+            artifacts-linux/GuguPet-Linux-x64-*.AppImage
+            artifacts-linux/GuguPet-Linux-x64-*.tar.gz
+            artifacts-linux/SHA256-Linux-x64-*.txt
+          if-no-files-found: error
+
+  publish:
+    name: Combine SHA256SUMS & Publish GitHub Release
+    needs: [build-windows, build-macos, build-linux]
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: all-assets
+
+      - name: Assemble combined SHA256SUMS and upload to Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $tag = '${{ inputs.tag }}'
-          gh release upload $tag `
-            .\artifacts-release\GuguPet-Windows-x64-$tag.zip `
-            .\artifacts-release\SHA256SUMS-$tag.txt `
-            --clobber
-          gh release edit $tag --draft=false --latest
+          set -euo pipefail
+          TAG="${{ inputs.tag }}"
+          mkdir -p upload
+          find all-assets -type f \( -name '*.zip' -o -name '*.dmg' -o -name '*.AppImage' -o -name '*.tar.gz' \) -exec cp {} upload/ \;
+
+          (cd upload && sha256sum * | awk '{print toupper($1) "  " $2}') > "upload/SHA256SUMS-${TAG}.txt"
+          cat "upload/SHA256SUMS-${TAG}.txt"
+
+          gh release upload "$TAG" upload/* --clobber
+          if [[ "$TAG" == *-* ]]; then
+            gh release edit "$TAG" --draft=false --prerelease=true --latest=false
+          else
+            gh release edit "$TAG" --draft=false --prerelease=false --latest=true
+          fi

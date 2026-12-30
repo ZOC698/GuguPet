@@ -1,0 +1,60 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RootNamespace>GuguPet</RootNamespace>
+    <AssemblyName>GuguPet.Core</AssemblyName>
+    <Deterministic>true</Deterministic>
+    <PathMap>$(MSBuildProjectDirectory)=/_/GuguPet.Core</PathMap>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="SkiaSharp" Version="2.88.9" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="2.88.9" />
+  </ItemGroup>
+
+  <!-- Single source of truth: directly link pure cross-platform logic from repo root -->
+  <ItemGroup>
+    <Compile Include="..\..\AppSettings.cs" Link="Shared\AppSettings.cs" />
+    <Compile Include="..\..\AnimationCatalog.cs" Link="Shared\AnimationCatalog.cs" />
+    <Compile Include="..\..\PomodoroTimerService.cs" Link="Shared\PomodoroTimerService.cs" />
+    <Compile Include="..\..\ActivityStateMerger.cs" Link="Shared\ActivityStateMerger.cs" />
+    <Compile Include="..\..\BridgeStateWatcher.cs" Link="Shared\BridgeStateWatcher.cs" />
+    <Compile Include="..\..\CodexActivityWatcher.cs" Link="Shared\CodexActivityWatcher.cs" />
+    <Compile Include="..\..\DshActivityWatcher.cs" Link="Shared\DshActivityWatcher.cs" />
+    <Compile Include="..\..\CursorPet\BeanGuguController.cs" Link="Shared\BeanGuguController.cs" />
+  </ItemGroup>
+
+  <!-- Shared visual & 3D assets embedded cleanly without duplicating binary files -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\Assets\gugu_clay_11k.glb" LogicalName="GuguPet.Assets.gugu_clay_11k.glb" />
+    <EmbeddedResource Include="..\..\Assets\spritesheet.png" LogicalName="GuguPet.Assets.spritesheet.png" />
+    <EmbeddedResource Include="..\..\Assets\idle-actions.png" LogicalName="GuguPet.Assets.idle-actions.png" />
+    <EmbeddedResource Include="..\..\Assets\startup-peephole.png" LogicalName="GuguPet.Assets.startup-peephole.png" />
+    <EmbeddedResource Include="..\..\Assets\gugu-icon.png" LogicalName="GuguPet.Assets.gugu-icon.png" />
+    <EmbeddedResource Include="..\..\Assets\gugu-icon-cutout.png" LogicalName="GuguPet.Assets.gugu-icon-cutout.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="..\..\Locales\*.json" Link="Locales\%(Filename)%(Extension)">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+    <Content Include="..\..\Assets\sounds\*.wav" Link="Assets\sounds\%(Filename)%(Extension)">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+    <Content Include="..\..\Assets\sounds\pack.json" Link="Assets\sounds\pack.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="GuguPet" />
+    <InternalsVisibleTo Include="GuguPet.Desktop" />
+    <InternalsVisibleTo Include="GuguPet.Core.Tests" />
+  </ItemGroup>
+</Project>

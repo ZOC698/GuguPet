@@ -1,8 +1,8 @@
-name: Build release artifact
+name: Build & Verify 3-OS Artifacts
 
 on:
   push:
-    branches: [main]
+    branches: [main, "feat/*"]
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
@@ -11,27 +11,127 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  build-windows:
+    name: Windows x64 (Native + Core QA)
     runs-on: windows-latest
     steps:
       - name: Check out source
         uses: actions/checkout@v4
 
-      - name: Set up .NET 7
+      - name: Set up .NET 7 & .NET 8
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 7.0.x
+          dotnet-version: |
+            7.0.x
+            8.0.x
 
-      - name: Build portable Windows release
+      - name: Run Windows ActivityRegression (57 tests)
+        shell: pwsh
+        run: dotnet run --project .\tests\ActivityRegression\ActivityRegression.csproj -c Release
+
+      - name: Run Cross-Platform Core Self-Test & Render QA
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path artifacts-qa | Out-Null
+          dotnet run --project .\tests\GuguPet.Core.Tests\GuguPet.Core.Tests.csproj -c Release -- --render-qa=artifacts-qa/qa-windows-x64.png
+
+      - name: Build Avalonia Desktop & Run Self-Test
+        shell: pwsh
+        run: |
+          dotnet build .\src\GuguPet.Desktop\GuguPet.Desktop.csproj -c Release -v minimal
+          $p = Start-Process -FilePath .\src\GuguPet.Desktop\bin\Release\net8.0\GuguPet.exe -ArgumentList '--self-test' -NoNewWindow -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw "Desktop --self-test failed: $($p.ExitCode)" }
+
+      - name: Build portable Windows native release
         shell: pwsh
         run: .\scripts\build-release.ps1
 
-      - name: Upload unsigned artifact for review and signing
+      - name: Upload Windows artifacts & QA sheet
         uses: actions/upload-artifact@v4
         with:
           name: GuguPet-Windows-x64-unsigned
           path: |
             artifacts/GuguPet-Windows-x64-v*.zip
             artifacts/SHA256SUMS-v*.txt
+            artifacts-qa/qa-windows-x64.png
+          if-no-files-found: error
+          retention-days: 14
+
+  build-macos:
+    name: macOS (${{ matrix.rid }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - rid: osx-arm64
+            os: macos-14
+            arch: arm64
+          - rid: osx-x64
+            os: macos-15-intel
+            arch: x64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Run GuguPet.Core.Tests on real macOS
+        run: dotnet run --project ./tests/GuguPet.Core.Tests/GuguPet.Core.Tests.csproj -c Release
+
+      - name: Package macOS .app + .dmg & Run Real-OS Self-Test + Render QA
+        run: |
+          chmod +x ./scripts/package-macos.sh
+          ./scripts/package-macos.sh ${{ matrix.rid }} artifacts-macos
+
+      - name: Upload macOS DMG & QA Contact Sheet
+        uses: actions/upload-artifact@v4
+        with:
+          name: GuguPet-macOS-${{ matrix.arch }}
+          path: |
+            artifacts-macos/GuguPet-macOS-${{ matrix.arch }}-v*.dmg
+            artifacts-macos/SHA256-macOS-${{ matrix.arch }}-v*.txt
+            artifacts-macos/qa-macos-${{ matrix.arch }}.png
+          if-no-files-found: error
+          retention-days: 14
+
+  build-linux:
+    name: Linux x64 (AppImage + Xvfb GUI QA)
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install X11 / Xvfb / Audio runtime libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libx11-6 libxext6 libxi6 libfontconfig1 libice6 libsm6 libsqlite3-0 alsa-utils
+
+      - name: Set up .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Run GuguPet.Core.Tests on real Linux
+        run: dotnet run --project ./tests/GuguPet.Core.Tests/GuguPet.Core.Tests.csproj -c Release
+
+      - name: Package Linux AppImage + tar.gz & Run Xvfb Self-Test + GUI Smoke Test
+        run: |
+          chmod +x ./scripts/package-linux.sh
+          ./scripts/package-linux.sh artifacts-linux
+
+      - name: Upload Linux AppImage, tar.gz & QA Images
+        uses: actions/upload-artifact@v4
+        with:
+          name: GuguPet-Linux-x64
+          path: |
+            artifacts-linux/GuguPet-Linux-x64-v*.AppImage
+            artifacts-linux/GuguPet-Linux-x64-v*.tar.gz
+            artifacts-linux/SHA256-Linux-x64-v*.txt
+            artifacts-linux/qa-linux-x64.png
+            artifacts-linux/panel-linux-x64.png
           if-no-files-found: error
           retention-days: 14

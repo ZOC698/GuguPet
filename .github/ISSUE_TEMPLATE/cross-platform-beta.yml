@@ -1,0 +1,56 @@
+name: Cross-Platform Beta Feedback (macOS / Linux / Windows)
+description: Report a bug, rendering glitch, or OS permission issue on GuguPet v0.16 Cross-Platform Beta
+title: "[Beta] "
+labels: ["beta", "cross-platform"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for testing **GuguPet Cross-Platform Beta**!
+        Please open the GuguPet Control Panel → **Language & Beta Diagnostics** → click **Copy Diagnostic Report** and paste it below. The report is automatically sanitized and contains no personal paths or AI conversation logs.
+
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Operating System & Architecture
+      options:
+        - macOS (Apple Silicon / arm64)
+        - macOS (Intel / x64)
+        - Linux X11 (x64)
+        - Linux Wayland (x64)
+        - Windows (x64)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected Area
+      options:
+        - Startup / Installation / Gatekeeper
+        - 3D / 2D Rendering or Transparency
+        - Follow-Cursor Mode / Click-Through / Accessibility Permission
+        - Active Window Edge Perch & Peek
+        - Audio / 39-Clip Voice Pack
+        - Pomodoro Timer
+        - AI Assistant Sync (Codex / DSH / Antigravity)
+        - Tray Icon / Control Panel
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      placeholder: Describe what you expected vs. what actually happened, plus steps to reproduce.
+    validations:
+      required: true
+
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostic Report (from "Copy Diagnostic Report" button)
+      placeholder: Paste the sanitized diagnostic report here...
+      render: text
+    validations:
+      required: true

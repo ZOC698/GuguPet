@@ -20,6 +20,11 @@
     <Compile Remove="updater\**\*.cs" />
     <Compile Remove="tests\**\*.cs" />
     <Compile Remove="artifacts-v*\**\*.cs" />
+    <Compile Remove="src\**\*.cs" />
+    <None Remove="src\**" />
+    <Content Remove="src\**" />
+    <EmbeddedResource Remove="src\**" />
+    <Page Remove="src\**" />
     <Resource Include="Assets\spritesheet.png" />
     <Resource Include="Assets\idle-actions.png" />
     <Resource Include="Assets\gugu.ico" />
