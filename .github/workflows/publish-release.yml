@@ -7,13 +7,20 @@ on:
         description: Existing version tag to publish (e.g. v0.16.0-beta.1)
         required: true
         type: string
+      source_run_id:
+        description: Optional verified Build workflow run ID to publish directly without rebuilding
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: write
+  actions: read
 
 jobs:
   build-windows:
     name: Build Windows x64
+    if: ${{ inputs.source_run_id == '' }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -49,6 +56,7 @@ jobs:
 
   build-macos:
     name: Build macOS (${{ matrix.rid }})
+    if: ${{ inputs.source_run_id == '' }}
     strategy:
       matrix:
         include:
@@ -83,6 +91,7 @@ jobs:
 
   build-linux:
     name: Build Linux x64
+    if: ${{ inputs.source_run_id == '' }}
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
@@ -115,10 +124,21 @@ jobs:
   publish:
     name: Combine SHA256SUMS & Publish GitHub Release
     needs: [build-windows, build-macos, build-linux]
+    if: ${{ !failure() && !cancelled() }}
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/download-artifact@v4
+      - name: Download artifacts from current run
+        if: ${{ inputs.source_run_id == '' }}
+        uses: actions/download-artifact@v4
         with:
+          path: all-assets
+
+      - name: Download verified 3-OS artifacts from specified CI run
+        if: ${{ inputs.source_run_id != '' }}
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.source_run_id }}
           path: all-assets
 
       - name: Assemble combined SHA256SUMS and upload to Release
@@ -129,6 +149,14 @@ jobs:
           TAG="${{ inputs.tag }}"
           mkdir -p upload
           find all-assets -type f \( -name '*.zip' -o -name '*.dmg' -o -name '*.AppImage' -o -name '*.tar.gz' \) -exec cp {} upload/ \;
+
+          COUNT="$(ls -1 upload | wc -l)"
+          echo "Found $COUNT release package files:"
+          ls -lh upload
+          if [[ "$COUNT" -lt 5 ]]; then
+            echo "ERROR: Expected 5 3-OS package files (win zip, mac arm64/x64 dmg, linux AppImage/tar.gz), got $COUNT" >&2
+            exit 1
+          fi
 
           (cd upload && sha256sum * | awk '{print toupper($1) "  " $2}') > "upload/SHA256SUMS-${TAG}.txt"
           cat "upload/SHA256SUMS-${TAG}.txt"
