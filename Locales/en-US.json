@@ -369,6 +369,11 @@
     "撒彩纸": "Confetti",
     "摸摸头": "Head Pat",
     "石化": "Petrify",
-    "咕嘎控制面板": "GuguPet Control Panel"
+    "咕嘎控制面板": "GuguPet Control Panel",
+    "小巧": "Compact",
+    "标准": "Standard",
+    "放大": "Large",
+    "登录时自动启动": "Launch automatically at login",
+    "退出": "Quit"
   }
 }

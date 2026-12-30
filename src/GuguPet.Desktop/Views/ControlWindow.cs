@@ -184,7 +184,7 @@ internal sealed class ControlWindow : Window
         _hideCaptureCheck.IsVisible = _host.SupportsHideFromCapture;
         _reducedMotionCheck = MakeCheck(LocalizationService.T("减少动态效果"));
         _startupAnimCheck = MakeCheck(LocalizationService.T("启动时播放猫眼登场动画"));
-        _autoStartCheck = MakeCheck(LocalizationService.T("开机自动启动"));
+        _autoStartCheck = MakeCheck(LocalizationService.T("登录时自动启动"));
 
         _cursorToyCombo = new ComboBox
         {

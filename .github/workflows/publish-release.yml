@@ -53,7 +53,7 @@ jobs:
       matrix:
         include:
           - rid: osx-arm64
-            os: macos-15
+            os: macos-latest
             arch: arm64
           - rid: osx-x64
             os: macos-15-intel
