@@ -158,12 +158,13 @@ jobs:
             exit 1
           fi
 
-          (cd upload && sha256sum * | awk '{print toupper($1) "  " $2}') > "upload/SHA256SUMS-${TAG}.txt"
+          (cd upload && sha256sum * | awk '{print toupper($1) "  " $2}') > "SHA256SUMS-${TAG}.txt"
+          mv "SHA256SUMS-${TAG}.txt" "upload/SHA256SUMS-${TAG}.txt"
           cat "upload/SHA256SUMS-${TAG}.txt"
 
-          gh release upload "$TAG" upload/* --clobber
+          gh release upload "$TAG" upload/* -R "$GITHUB_REPOSITORY" --clobber
           if [[ "$TAG" == *-* ]]; then
-            gh release edit "$TAG" --draft=false --prerelease=true --latest=false
+            gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --draft=false --prerelease=true --latest=false
           else
-            gh release edit "$TAG" --draft=false --prerelease=false --latest=true
+            gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --draft=false --prerelease=false --latest=true
           fi
